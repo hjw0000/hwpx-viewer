@@ -1,0 +1,24 @@
+{
+  "name": "HWPX 모바일 뷰어",
+  "short_name": "HWPX 뷰어",
+  "description": "공문서 HWPX 파일을 기기 내에서 안전하게 열어보는 모바일 PWA 뷰어",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#e2e8f0",
+  "theme_color": "#102a43",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
