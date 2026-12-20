@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hwpx-viewer-pwa-v4.1';
+const CACHE_NAME = 'hwpx-viewer-pwa-v5';
 const ASSETS = [
   './',
   './index.html',

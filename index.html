@@ -129,6 +129,35 @@
     padding: 1px 5px; border-radius: 4px; pointer-events: none;
   }
 
+  /* Recent files & multi-file pick list (수정한 날짜 최신순) */
+  .recent-card {
+    margin-top: 14px; background: #fff; border-radius: 12px; padding: 14px 16px;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.06);
+  }
+  .recent-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .recent-head b { font-size: 13.5px; color: var(--navy); }
+  .recent-sub { font-size: 11px; color: var(--muted); }
+  .file-list { display: flex; flex-direction: column; gap: 6px; }
+  .file-item {
+    display: flex; align-items: center; gap: 8px; border: 1px solid #e2e8f0;
+    border-radius: 9px; padding: 8px 10px; background: #f8fafc; cursor: pointer;
+  }
+  .file-item:active { background: #eff6ff; }
+  .file-item .fi-main { flex: 1; min-width: 0; }
+  .file-item .fi-name { font-size: 13px; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-item .fi-meta { font-size: 11px; color: #64748b; margin-top: 2px; }
+  .file-item .fi-ext { font-size: 10.5px; font-weight: 800; color: #fff; background: var(--navy); border-radius: 5px; padding: 2px 5px; }
+  .file-item .fi-ext.hwp { background: #b45309; }
+  .file-item .fi-del { border: none; background: transparent; color: #94a3b8; font-size: 15px; cursor: pointer; padding: 2px 4px; }
+  .pick-overlay {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 150;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .pick-card { width: 100%; max-width: 520px; max-height: 80vh; overflow: auto; background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.3); }
+  .pick-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .pick-close { border: none; background: #f1f5f9; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .pick-sub { font-size: 11.5px; color: #64748b; margin-bottom: 10px; }
+
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
     background: #1e293b; color: #fff; padding: 10px 16px; border-radius: 10px;
@@ -171,8 +200,8 @@
   </div>
 </div>
 
-<!-- .hwpx / .hwp 확장자 필터링 적용 -->
-<input type="file" id="fileInput" accept=".hwpx,.hwp" style="display:none" />
+<!-- 파일 선택 창에는 .hwpx / .hwp 파일만 조회되도록 필터링 (여러 파일 선택 지원) -->
+<input type="file" id="fileInput" accept=".hwpx,.hwp" multiple style="display:none" />
 
 <div class="landing" id="landing">
   <div class="drop-card" id="dropCard" onclick="document.getElementById('fileInput').click()">
@@ -190,7 +219,25 @@
     <b>📱 앱 설치 및 공유 열기 안내</b><br/>
     • <b>앱 설치:</b> 크롬 <b>⋮ → 홈 화면에 추가 → 설치</b> (아이폰 Safari: <b>공유 → 홈 화면에 추가</b>)<br/>
     • <b>바로 열기:</b> 카카오톡·내 파일에서 HWPX 선택 → <b>공유 → HWPX 뷰어</b><br/>
-    <span style="color:#64748b; font-size:11.5px;">※ 파일 선택 창 우측 상단 정렬 아이콘(↓↑)에서 '최신순'을 한 번 선택해 두면 다음부터 최신 파일이 맨 위에 표시됩니다.</span>
+    <span style="color:#64748b; font-size:11.5px;">※ 파일 선택 창에는 <b>.hwpx · .hwp</b> 파일만 표시됩니다. OS 기본 파일 탐색기 창 자체의 정렬 순서는 웹 페이지가 바꿀 수 없으며, 파일을 고른 뒤의 목록과 최근 연 파일은 <b>수정한 날짜 최신순</b>으로 정렬해 보여줍니다.</span>
+  </div>
+
+  <div class="recent-card" id="recentCard" style="display:none">
+    <div class="recent-head">
+      <b>최근 연 파일</b>
+      <span class="recent-sub">수정한 날짜 최신순</span>
+    </div>
+    <div id="recentList" class="file-list"></div>
+  </div>
+</div>
+
+<div class="pick-overlay" id="pickOverlay">
+  <div class="pick-card">
+    <div class="pick-head">
+      <b>파일 선택</b>
+      <button class="pick-close" id="pickClose" type="button">닫기</button>
+    </div>
+    <div id="pickList" class="file-list"></div>
   </div>
 </div>
 
@@ -305,13 +352,181 @@ window.addEventListener('resize', () => {
   if (zoomMode === 'fit') applyScale();
 });
 
+// ---------- FILE FILTER (.hwpx / .hwp) & RECENT-FILE LIST (수정한 날짜 최신순) ----------
+const ALLOWED_EXT_RE = /\.(hwpx|hwp)$/i;
+function isAllowedFile(name) { return ALLOWED_EXT_RE.test(String(name || '')); }
+function extOf(name) { const m = /\.([^.]+)$/.exec(String(name || '')); return m ? m[1].toLowerCase() : ''; }
+function fmtDateTime(ms) {
+  if (!ms) return '수정일시 정보 없음';
+  const d = new Date(ms);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}. ${p(d.getMonth()+1)}. ${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function fmtSize(b) {
+  if (b === undefined || b === null) return '';
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+  return (b / 1024 / 1024).toFixed(1) + ' MB';
+}
+// file.lastModified 기준 내림차순(최신순), 같으면 이름 오름차순
+function sortByModifiedDesc(files) {
+  return files.slice().sort((a, b) => ((b.lastModified || 0) - (a.lastModified || 0)) || String(a.name).localeCompare(String(b.name), 'ko'));
+}
+
+// 최근 연 파일: IndexedDB에 원본 Blob과 메타데이터(name, size, lastModified, openedAt, pages)를 저장
+const RECENT_DB = 'hwpx-viewer-recent-v5';
+const RECENT_STORE = 'files';
+const RECENT_LIMIT = 8;
+let recentMemFallback = [];
+let recentDbPromise = null;
+function openRecentDb() {
+  if (recentDbPromise) return recentDbPromise;
+  recentDbPromise = new Promise((resolve) => {
+    try {
+      if (!('indexedDB' in window)) return resolve(null);
+      const req = indexedDB.open(RECENT_DB, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(RECENT_STORE)) db.createObjectStore(RECENT_STORE, { keyPath: 'id' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (_) { resolve(null); }
+  });
+  return recentDbPromise;
+}
+function recentIdOf(name, size, lastModified) { return `${name}__${size || 0}__${lastModified || 0}`; }
+async function saveRecentFile(file, meta = {}) {
+  const lastModified = file.lastModified || Date.now();
+  const entry = {
+    id: recentIdOf(file.name, file.size, lastModified), name: file.name, size: file.size || 0,
+    lastModified, openedAt: Date.now(), pages: meta.pages || null, blob: file
+  };
+  const db = await openRecentDb();
+  if (!db) {
+    recentMemFallback = [entry, ...recentMemFallback.filter((e) => e.id !== entry.id)]
+      .sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0)).slice(0, RECENT_LIMIT);
+    return;
+  }
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(RECENT_STORE, 'readwrite');
+      const st = tx.objectStore(RECENT_STORE);
+      st.put(entry);
+      st.getAll().onsuccess = (ev) => {
+        const all = (ev.target.result || []).sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0));
+        for (const old of all.slice(RECENT_LIMIT)) st.delete(old.id);
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } catch (_) {
+    recentMemFallback = [entry, ...recentMemFallback.filter((e) => e.id !== entry.id)]
+      .sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0)).slice(0, RECENT_LIMIT);
+  }
+}
+async function getRecentFiles() {
+  const db = await openRecentDb();
+  if (!db) return recentMemFallback.slice().sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0));
+  try {
+    const all = await new Promise((resolve, reject) => {
+      const tx = db.transaction(RECENT_STORE, 'readonly');
+      const req = tx.objectStore(RECENT_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+    return all.sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0));
+  } catch (_) {
+    return recentMemFallback.slice().sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0));
+  }
+}
+async function deleteRecentFile(id) {
+  recentMemFallback = recentMemFallback.filter((e) => e.id !== id);
+  const db = await openRecentDb();
+  if (!db) return;
+  try {
+    await new Promise((resolve) => {
+      const tx = db.transaction(RECENT_STORE, 'readwrite');
+      tx.objectStore(RECENT_STORE).delete(id);
+      tx.oncomplete = resolve; tx.onerror = resolve; tx.onabort = resolve;
+    });
+  } catch (_) {}
+}
+function buildFileItem(entry, opts = {}) {
+  const item = el('div', 'file-item');
+  const badge = el('span', 'fi-ext' + (extOf(entry.name) === 'hwp' ? ' hwp' : ''));
+  badge.textContent = extOf(entry.name).toUpperCase() || 'FILE';
+  const main = el('div', 'fi-main');
+  const nm = el('div', 'fi-name'); nm.textContent = entry.name;
+  const mt = el('div', 'fi-meta');
+  mt.textContent = `수정 ${fmtDateTime(entry.lastModified)}` + (entry.size ? ` · ${fmtSize(entry.size)}` : '') + (entry.pages ? ` · ${entry.pages}쪽` : '');
+  main.appendChild(nm); main.appendChild(mt);
+  item.appendChild(badge); item.appendChild(main);
+  item.addEventListener('click', () => {
+    if (opts.onPick) { opts.onPick(entry); return; }
+    try {
+      let f = entry.file || entry.blob;
+      if (!f) return;
+      if (!(f instanceof File)) f = new File([f], entry.name, { lastModified: entry.lastModified || Date.now() });
+      openHwpxFile(f);
+    } catch (_) { showToast('최근 파일을 다시 열지 못했습니다.'); }
+  });
+  if (!opts.onPick) {
+    const del = el('button', 'fi-del'); del.type = 'button'; del.textContent = '✕'; del.title = '목록에서 삭제';
+    del.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await deleteRecentFile(entry.id);
+      refreshRecentList();
+    });
+    item.appendChild(del);
+  }
+  return item;
+}
+async function refreshRecentList() {
+  const card = document.getElementById('recentCard');
+  const list = document.getElementById('recentList');
+  if (!card || !list) return;
+  const recent = await getRecentFiles();
+  list.innerHTML = '';
+  if (!recent.length) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  for (const e of recent) list.appendChild(buildFileItem(e));
+}
+function showPickOverlay(files) {
+  const ov = document.getElementById('pickOverlay');
+  const list = document.getElementById('pickList');
+  list.innerHTML = '';
+  const sub = el('div', 'pick-sub');
+  sub.textContent = `${files.length}개 파일 · 수정한 날짜 최신순 (문서를 누르면 바로 열립니다)`;
+  list.appendChild(sub);
+  files.forEach((f) => {
+    const entry = { id: recentIdOf(f.name, f.size, f.lastModified), name: f.name, size: f.size, lastModified: f.lastModified, file: f };
+    list.appendChild(buildFileItem(entry, { onPick: () => { ov.style.display = 'none'; openHwpxFile(f); } }));
+  });
+  ov.style.display = 'flex';
+}
+function handlePickedFiles(list) {
+  // 드래그앤드롭·파일 선택 모두 확장자(.hwpx/.hwp)를 동일하게 검사
+  const allowed = sortByModifiedDesc(list.filter((f) => isAllowedFile(f.name)));
+  const rejected = list.length - allowed.length;
+  if (!allowed.length) { showToast('HWPX/HWP 파일만 열 수 있습니다.'); return; }
+  if (rejected > 0) showToast(`HWPX/HWP가 아닌 파일 ${rejected}개는 제외했습니다.`, 3500);
+  if (allowed.length === 1) { openHwpxFile(allowed[0]); return; }
+  showPickOverlay(allowed);
+}
+
 // File Input & Drag-Drop
 const fileInput = document.getElementById('fileInput');
 const dropCard = document.getElementById('dropCard');
+const pickOverlay = document.getElementById('pickOverlay');
+const pickClose = document.getElementById('pickClose');
+pickClose.addEventListener('click', () => { pickOverlay.style.display = 'none'; });
+pickOverlay.addEventListener('click', (e) => { if (e.target === pickOverlay) pickOverlay.style.display = 'none'; });
 
 fileInput.addEventListener('change', (e) => {
-  const f = e.target.files && e.target.files[0];
-  if (f) openHwpxFile(f);
+  const files = e.target.files ? Array.from(e.target.files) : [];
+  if (files.length) handlePickedFiles(files);
   fileInput.value = '';
 });
 dropCard.addEventListener('dragover', (e) => { e.preventDefault(); dropCard.classList.add('dragover'); });
@@ -319,9 +534,10 @@ dropCard.addEventListener('dragleave', () => dropCard.classList.remove('dragover
 dropCard.addEventListener('drop', (e) => {
   e.preventDefault();
   dropCard.classList.remove('dragover');
-  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-  if (f) openHwpxFile(f);
+  const files = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+  if (files.length) handlePickedFiles(files);
 });
+window.addEventListener('load', () => { refreshRecentList(); });
 
 // ---------- XML HELPERS ----------
 function firstChild(el, localName) {
@@ -682,7 +898,10 @@ function fitAllLines() {
       const k = avail / natural;
       lt.style.transform = `scaleX(${k.toFixed(5)})`;
       lt.style.transformOrigin = (ln.dataset.align === 'right') ? 'right top' : (ln.dataset.align === 'center' ? 'center top' : 'left top');
-    } else if (ln.dataset.justify === '1' && natural >= avail * 0.93) {
+    } else if (ln.dataset.justify === '1' && natural >= avail * 0.72) {
+      // 양쪽/배분 정렬: 대체 글꼴(Noto 계열)이 원본 글꼴보다 좁아도 양쪽 끝이 본문 오른쪽 여백(horzsize)에 닿도록
+      // 줄 박스 폭을 avail로 맞추고 양쪽 정렬한다. (이전 v4는 natural >= 0.93*avail일 때만 적용해
+      // 약 0.90~0.93 폭인 한글 본문 줄들이 오른쪽 여백에 닿지 못하는 경우가 많았다)
       lt.style.display = 'block';
       lt.style.width = avail.toFixed(2) + 'px';
       lt.style.textAlign = 'justify';
@@ -744,6 +963,19 @@ function getLines(pEl) {
   return directChildren(firstChild(pEl, 'linesegarray'), 'lineseg');
 }
 
+// 문단 안(표 셀·글상자·그룹 등 중첩 문단 포함)에 들어 있는 컨트롤을 문서 순서대로 수집한다.
+// 한글은 쪽번호/쪽 감춤/번호 재시작/머리말/꼬리말 컨트롤을 표지 표 안이나 글상자 안 문단에 넣기도 한다.
+function collectCtrlEls(pEl) {
+  const out = [];
+  const ctrls = pEl.getElementsByTagNameNS('*', 'ctrl');
+  for (let i = 0; i < ctrls.length; i++) {
+    for (let c = ctrls[i].firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 1 && /^(pageNum|pageHiding|newNum|header|footer)$/.test(c.localName)) out.push(c);
+    }
+  }
+  return out;
+}
+
 function indentExtraPx(pp, si) {
   if (!pp) return 0;
   if (si === 0 && pp.intent > 0) return hu(pp.intent);
@@ -793,13 +1025,15 @@ function extractSectionConfig(sDoc) {
   const cfg = {
     wHu: 59528, hHu: 84186,
     mL: 5669, mR: 5669, mT: 4251, mB: 4251, gutter: 0, hdr: 2834, ftr: 2834,
-    colCount: 1
+    gutterType: 'LEFT_ONLY', landscape: false, colCount: 1
   };
   const pagePr = findShallow(sDoc.documentElement, 'pagePr', 5);
   if (pagePr) {
     let w = numAttr(pagePr, 'width', 59528), h = numAttr(pagePr, 'height', 84186);
+    // HWPX의 landscape 속성: WIDELY = 세로, NARROWLY = 가로(용지 치수는 세로 기준으로 저장됨)
     const land = (pagePr.getAttribute('landscape') || '').toUpperCase();
-    if (land === 'NARROWLY' && w < h) { const t = w; w = h; h = t; }
+    cfg.landscape = (land === 'NARROWLY');
+    if (cfg.landscape && w < h) { const t = w; w = h; h = t; }
     cfg.wHu = w; cfg.hHu = h;
     const m = firstChild(pagePr, 'margin');
     if (m) {
@@ -808,16 +1042,49 @@ function extractSectionConfig(sDoc) {
       cfg.gutter = numAttr(m, 'gutter', 0);
       cfg.hdr = numAttr(m, 'header', 2834); cfg.ftr = numAttr(m, 'footer', 2834);
     }
+    cfg.gutterType = (pagePr.getAttribute('gutterType') || 'LEFT_ONLY').toUpperCase();
   }
   const colPr = findShallow(sDoc.documentElement, 'colPr', 6);
   if (colPr) cfg.colCount = Math.max(1, numAttr(colPr, 'colCount', 1));
   cfg.wPx = hu(cfg.wHu); cfg.hPx = hu(cfg.hHu);
-  cfg.bodyX = hu(cfg.mL + cfg.gutter);
-  cfg.bodyY = hu(cfg.mT + cfg.hdr);
-  cfg.bodyW = hu(cfg.wHu - cfg.mL - cfg.mR - cfg.gutter);
-  // 본문 영역 높이(한글 조판 좌표계, HWPUNIT): 위/아래 여백 + 머리말/꼬리말 영역 제외
-  cfg.capHu = Math.max(1000, cfg.hHu - (cfg.mT + cfg.hdr) - (cfg.mB + cfg.ftr));
+  // 1쪽 기준 계산값(참조용). 실제 쪽별 여백은 newDocPage에서 computePageGeom(cfg, pageSeq)로 계산한다.
+  const g1 = computePageGeom(cfg, 1);
+  cfg.bodyX = g1.bodyX; cfg.bodyY = g1.bodyY; cfg.bodyW = g1.bodyW; cfg.capHu = g1.capHu;
   return cfg;
+}
+
+// ---------- PAGE GEOMETRY (HWPX pagePr / margin 정확 반영) ----------
+// 한글 도움말·OWPML 규격 기준:
+//  · 본문 위 = top + header (머리말/꼬리말 여백은 내용 유무와 무관하게 항상 공간을 차지)
+//  · 본문 아래 = pageH - (bottom + footer)
+//  · 머리말 영역 = [top, top+header], 꼬리말 영역 = [pageH-(bottom+footer), pageH-footer]
+//  · 제본(gutter): LEFT_ONLY=왼쪽 / LEFT_RIGHT(맞쪽)=홀수 왼쪽·짝수 오른쪽(안쪽) / TOP_BOTTOM(위로)=위쪽
+//  · landscape="NARROWLY"이면 width/height를 교환(호출 전 cfg에서 이미 교환됨)
+function computePageGeom(cfg, pageSeq) {
+  let mL = cfg.mL, mR = cfg.mR, mT = cfg.mT, mB = cfg.mB;
+  const g = cfg.gutter || 0;
+  const isEven = ((pageSeq || 1) % 2 === 0);
+  if (cfg.gutterType === 'LEFT_RIGHT') {
+    if (isEven) mR += g; else mL += g;
+  } else if (cfg.gutterType === 'TOP_BOTTOM') {
+    mT += g;
+  } else {
+    mL += g; // LEFT_ONLY
+  }
+  const wPx = hu(cfg.wHu), hPx = hu(cfg.hHu);
+  let bodyX = hu(mL), bodyY = hu(mT + cfg.hdr);
+  let bodyRight = hu(cfg.wHu - mR), bodyBottom = hu(cfg.hHu - cfg.mB - cfg.ftr);
+  // 여백 합이 용지보다 커 본문이 사라지는 비정상 값 방어: 용지의 5% 여백으로 폴백
+  if (bodyRight - bodyX <= 1) { bodyX = wPx * 0.05; bodyRight = wPx * 0.95; }
+  if (bodyBottom - bodyY <= 1) { bodyY = hPx * 0.05; bodyBottom = hPx * 0.95; }
+  const bodyW = Math.max(10, bodyRight - bodyX);
+  const bodyH = Math.max(10, bodyBottom - bodyY);
+  return {
+    wHu: cfg.wHu, hHu: cfg.hHu, wPx, hPx, mL, mR, mT, mB, hdr: cfg.hdr, ftr: cfg.ftr, gutterType: cfg.gutterType,
+    bodyX, bodyY, bodyRight, bodyBottom, bodyW, bodyH,
+    capHu: bodyH / K, // 본문 높이(HWPUNIT)
+    hdrTop: hu(mT), ftrTop: hu(cfg.hHu - cfg.mB - cfg.ftr)
+  };
 }
 
 // ---------- TABLE RENDERING ----------
@@ -859,7 +1126,24 @@ function buildTableBlock(tblEl, styles, ctx, rowSel) {
       } : inMargin;
       const subList = firstChild(tc, 'subList');
       const vertAlign = subList ? (subList.getAttribute('vertAlign') || 'TOP').toUpperCase() : 'TOP';
-      cells.push({ tc, col, row, cs, rs, w, h, pad, vertAlign, bfId: tc.getAttribute('borderFillIDRef'), subList });
+      // 셀 내용이 필요로 하는 높이(문단별 lineseg vertpos+vertsize의 최댓값 + 상하 셀 여백).
+      // 일부 HWPX는 그림/큰 내용을 품은 자동 높이 행의 cellSz.height를 아주 작게(예: 282) 저장하므로,
+      // 선언 높이 합이 표 높이(sz.height)와 크게 다를 때 내용 높이 기준으로 행 높이를 보정한다.
+      let cellContentHu = 0;
+      if (subList) {
+        for (const sp of directChildren(subList, 'p')) {
+          const lsa = firstChild(sp, 'linesegarray');
+          if (!lsa) continue;
+          for (let sg = lsa.firstChild; sg; sg = sg.nextSibling) {
+            if (sg.nodeType === 1 && sg.localName === 'lineseg') {
+              const end = numAttr(sg, 'vertpos', 0) + numAttr(sg, 'vertsize', 0);
+              if (end > cellContentHu) cellContentHu = end;
+            }
+          }
+        }
+      }
+      const reqH = Math.max(h, cellContentHu + pad.t + pad.b);
+      cells.push({ tc, col, row, cs, rs, w, h, pad, vertAlign, bfId: tc.getAttribute('borderFillIDRef'), subList, reqH });
       if (col + cs > colCnt) colCnt = col + cs;
     });
   });
@@ -892,13 +1176,32 @@ function buildTableBlock(tblEl, styles, ctx, rowSel) {
   });
   const realRowCnt = Math.max(rowCnt, cells.reduce((m, c) => Math.max(m, c.row + c.rs), 0));
   while (rowH.length < realRowCnt) rowH.push(0);
-  const fixedRows = trs.length;
   let rsum = rowH.reduce((a, b) => a + b, 0);
   if (szH > 0 && rsum > 0 && Math.abs(rsum - szH) / szH < 0.25) {
     const k = szH / rsum;
     for (let i = 0; i < rowH.length; i++) rowH[i] *= k;
-  } else if (rsum === 0) {
-    for (let i = 0; i < rowH.length; i++) rowH[i] = 1000;
+  } else {
+    // 선언된 cellSz.height 합이 표 높이(sz.height)와 크게 다를 때: 내용 높이 기준 행 높이를 계산해
+    // 그 합이 표 높이와 일치하면(±10%) 그 값을 사용한다. (예: 인포그래픽/그림을 품은 1행 표)
+    const cRowH = new Array(rowH.length).fill(0);
+    cells.forEach((c) => { if (c.rs === 1) cRowH[c.row] = Math.max(cRowH[c.row], c.reqH || c.h); });
+    cells.forEach((c) => {
+      if (c.rs > 1) {
+        let cur = 0;
+        for (let r = c.row; r < c.row + c.rs && r < cRowH.length; r++) cur += cRowH[r];
+        const need = c.reqH || c.h;
+        if (cur < need) { const last = Math.min(cRowH.length - 1, c.row + c.rs - 1); cRowH[last] += (need - cur); }
+      }
+    });
+    const csum = cRowH.reduce((a, b) => a + b, 0);
+    if (!(rowSel && rowSel.length) && szH > 0 && csum > 0 && Math.abs(csum - szH) / szH < 0.10) {
+      for (let i = 0; i < rowH.length; i++) rowH[i] = cRowH[i];
+      const k = szH / csum;
+      for (let i = 0; i < rowH.length; i++) rowH[i] *= k;
+    } else if (rsum === 0) {
+      if (csum > 0) { for (let i = 0; i < rowH.length; i++) rowH[i] = cRowH[i]; }
+      else { for (let i = 0; i < rowH.length; i++) rowH[i] = 1000; }
+    }
   }
 
   const wPx = hu(szW);
@@ -936,6 +1239,10 @@ function buildTableBlock(tblEl, styles, ctx, rowSel) {
         rsEff = Math.max(1, cnt);
       }
       if (rsEff > 1) td.rowSpan = rsEff;
+      // td 높이는 실제로 차지하는 행 높이 합(rowSpan 포함)
+      let spanHhu = 0;
+      for (let k = 0; k < Math.max(1, rsEff); k++) spanHhu += rowH[r + k] || 0;
+      const tdHhu = spanHhu > 0 ? spanHhu : (c.h || rowH[r]);
       const bf = styles.bfMap[c.bfId];
       if (bf) {
         for (const sd of ['left', 'right', 'top', 'bottom']) {
@@ -944,7 +1251,7 @@ function buildTableBlock(tblEl, styles, ctx, rowSel) {
         }
         if (bf.bg) td.style.background = bf.bg;
       }
-      td.style.height = hu(c.h || rowH[r]).toFixed(2) + 'px';
+      td.style.height = hu(tdHhu).toFixed(2) + 'px';
       td.style.padding = '0';
       td.style.verticalAlign = 'top';
 
@@ -959,7 +1266,11 @@ function buildTableBlock(tblEl, styles, ctx, rowSel) {
 
       // render sub paragraphs into inner (relative origin 0,0)
       let contentH = 0;
-      const innerCtx = Object.assign({}, ctx, { inCell: true, depth: (ctx.depth || 0) + 1 });
+      const innerCtx = Object.assign({}, ctx, {
+        inCell: true, depth: (ctx.depth || 0) + 1,
+        textW: Math.max(0, innerW), textLeft: 0,
+        pageW: Math.max(0, innerW), pageH: hu(tdHhu)
+      });
       if (c.subList && (innerCtx.depth || 0) < 6) {
         const subPs = directChildren(c.subList, 'p');
         for (const sp of subPs) {
@@ -968,8 +1279,7 @@ function buildTableBlock(tblEl, styles, ctx, rowSel) {
         }
       }
       // vertical align
-      const cellHpx = hu(c.h || rowH[r]);
-      let usedH = hu(c.pad.t) + hu(c.pad.b) + contentH;
+      const cellHpx = hu(tdHhu);
       const innerH = cellHpx - hu(c.pad.t) - hu(c.pad.b);
       if (c.vertAlign === 'CENTER') {
         if (contentH < innerH) inner.style.top = (hu(c.pad.t) + (innerH - contentH) / 2).toFixed(2) + 'px';
@@ -1238,13 +1548,21 @@ function placeBlocks(blocks, paraPr, segGeo, target, baseLeft, baseTop, styles, 
       x = alignX(al, segGeo.left, segGeo.width, outerW, blk.outL) + hOff;
       y = segGeo.top + vOff + blk.outT;
     } else {
-      x = (hRel === 'COLUMN' ? baseLeft + segGeo.left - baseLeft : segGeo.left) + hOff + blk.outL;
-      if (hRel === 'COLUMN') x = baseLeft + hOff + blk.outL;
-      else if (hRel === 'PAGE') x = hOff + blk.outL;
-      else x = segGeo.left + hOff + blk.outL;
-      if (hAlign === 'CENTER') x = (baseLeft + (ctx.textW || 0) / 2) + hOff - blk.wPx / 2 + blk.outL;
-      else if (hAlign === 'RIGHT') x = baseLeft + (ctx.textW || 0) + hOff - blk.wPx - blk.outR + blk.outL;
-      y = (vRel === 'PAGE' ? 0 : segGeo.top) + vOff + blk.outT;
+      // 부동 개체(treatAsChar=0): 기준 영역(쪽/단/문단)에 대한 상대 위치와 정렬
+      let refLeft, refW;
+      if (hRel === 'PAGE') { refLeft = 0; refW = (ctx.pageW || ctx.textW || 0); }
+      else if (hRel === 'COLUMN') { refLeft = baseLeft; refW = (ctx.textW || 0); }
+      else { refLeft = segGeo.left; refW = (segGeo.width > 0 ? segGeo.width : (ctx.textW || 0)); }
+      if (hAlign === 'CENTER') x = refLeft + refW / 2 + hOff - blk.wPx / 2 + blk.outL;
+      else if (hAlign === 'RIGHT') x = refLeft + refW + hOff - blk.wPx - blk.outR + blk.outL;
+      else x = refLeft + hOff + blk.outL;
+      if (vRel === 'PAGE' && ctx.pageH) {
+        if (vAlign === 'CENTER') y = (ctx.pageH / 2) + vOff - blk.hPx / 2 + blk.outT;
+        else if (vAlign === 'BOTTOM') y = ctx.pageH + vOff - blk.hPx - blk.outB + blk.outT;
+        else y = vOff + blk.outT;
+      } else {
+        y = segGeo.top + vOff + blk.outT;
+      }
     }
     // 표 캡션 (표 위/아래 설명 줄)
     if (b.kind === 'tbl') {
@@ -1372,25 +1690,47 @@ function paragraphFlowHeightHu(segs) {
 
 function renderRelativeSection(st, secState, topPs) {
   const styles = st.styles, images = st.images;
-  const cfg = secState.cfg;
-  const capHu = cfg.capHu;
   let cursorHu = 0;
-  const pageCtx = () => ({ styles, images, textW: cfg.bodyW });
+  let prevNextHu = 0; // 직전 문단의 문단 아래 간격(paraPr.next, HWPUNIT)
+  const pageCtx = () => {
+    const geo = st.curPage.geo;
+    return { styles, images, textW: geo.bodyW, textLeft: geo.bodyX, pageW: geo.wPx, pageH: geo.hPx };
+  };
 
   for (let pi = 0; pi < topPs.length; pi++) {
     const pEl = topPs[pi];
     const pp = styles.paraMap[pEl.getAttribute('paraPrIDRef')] || DEFAULT_PARA;
-    const ctrls = [];
-    const info = collectParagraph(pEl, styles, ctrls);
-    handleCtrls(ctrls, st, secState);
+    const info = collectParagraph(pEl, styles, []);
     const segs = getLines(pEl);
-    if (!segs.length) continue;
-
     const hasPB = (pEl.getAttribute('pageBreak') === '1' || pEl.getAttribute('columnBreak') === '1');
+    let broke = false;
     if (hasPB && st.curPage.hasContent) {
       newDocPage(st, secState);
-      cursorHu = 0;
+      cursorHu = 0; prevNextHu = 0; broke = true;
     }
+    // 표/글상자 안에 들어 있는 컨트롤(쪽번호·머리말/꼬리말·번호 재시작·첫 쪽 감춤)까지 이 쪽에 적용
+    handleCtrls(collectCtrlEls(pEl), st, secState);
+    if (!segs.length) {
+      if (info.blocks.length) {
+        const geo = st.curPage.geo;
+        placeBlocks(info.blocks, pp, { left: geo.bodyX, top: geo.bodyY + hu(cursorHu), width: geo.bodyW, height: 0 },
+          st.curPage.pgEl, geo.bodyX, geo.bodyY, styles, pageCtx());
+        st.curPage.hasContent = true;
+        prevNextHu = pp.next || 0;
+      }
+      continue;
+    }
+
+    // 문단 간격(prev/next): 문단 상대 좌표 문서에서는 lineseg vertpos가 문단 내부 기준이라
+    // 문단 사이 간격을 여기서 따로 반영한다(둘 중 큰 값 적용 — 한글 문단 간격 규칙).
+    if (!broke && cursorHu > 0) {
+      const gapHu = Math.max(pp.prev || 0, prevNextHu || 0);
+      if (gapHu > 0) {
+        if (cursorHu + gapHu > st.curPage.geo.capHu + 0.5 && st.curPage.hasContent) { newDocPage(st, secState); cursorHu = 0; }
+        else cursorHu += gapHu;
+      }
+    }
+    let capHu = st.curPage.geo.capHu;
 
     const hasVisibleText = info.chars.some((c) => c.ch && c.ch !== '\u200B' && c.ch.trim() !== '');
     const tblBlocks = info.blocks.filter((b) => b.kind === 'tbl');
@@ -1406,21 +1746,22 @@ function renderRelativeSection(st, secState, topPs) {
       const hp = hu(numAttr(seg0, 'horzpos', 0));
       const hs = hu(numAttr(seg0, 'horzsize', 0));
       const extra0 = indentExtraPx(pp, 0);
-      const lineLeft = cfg.bodyX + hp + extra0;
       const lineW = Math.max(0, hs - extra0);
       const spRaw = numAttr(segs[segs.length - 1], 'spacing', 0);
       const trailSp = spRaw > 0 ? spRaw : 0;
       const fullHeight = outT + rowH.reduce((a, b) => a + b, 0) + outB;
 
       if (cursorHu + fullHeight <= capHu + 0.5) {
+        const geo = st.curPage.geo;
         const outerW = full.wPx + full.outL + full.outR;
-        const x = alignX(pp.align, lineLeft, lineW, outerW, full.outL);
-        const y = cfg.bodyY + hu(cursorHu) + full.outT;
+        const x = alignX(pp.align, geo.bodyX + hp + extra0, lineW, outerW, full.outL);
+        const y = geo.bodyY + hu(cursorHu) + full.outT;
         full.wrap.style.left = x.toFixed(2) + 'px';
         full.wrap.style.top = y.toFixed(2) + 'px';
         st.curPage.pgEl.appendChild(full.wrap);
         st.curPage.hasContent = true;
         cursorHu += fullHeight + trailSp;
+        prevNextHu = pp.next || 0;
         continue;
       }
 
@@ -1441,7 +1782,7 @@ function renderRelativeSection(st, secState, topPs) {
           used += rowH[0];
           r = 1;
         }
-        const remaining = capHu - cursorHu;
+        const remaining = st.curPage.geo.capHu - cursorHu;
         let added = 0;
         while (r < rowCnt && used + rowH[r] <= remaining + 0.5) {
           sel.push(r); used += rowH[r]; r++; added++;
@@ -1455,10 +1796,11 @@ function renderRelativeSection(st, secState, topPs) {
           if (r < rowCnt) { sel.push(r); used += rowH[r]; r++; }
           else if (nextRow < rowCnt) { sel.push(nextRow); used += rowH[nextRow]; r = nextRow + 1; }
         }
+        const geoNow = st.curPage.geo;
         const part = buildTableBlock(tblEl, styles, pageCtx(), sel);
         const outerW = part.wPx + part.outL + part.outR;
-        const x = alignX(pp.align, lineLeft, lineW, outerW, part.outL);
-        const y = cfg.bodyY + hu(cursorHu) + part.outT;
+        const x = alignX(pp.align, geoNow.bodyX + hp + extra0, lineW, outerW, part.outL);
+        const y = geoNow.bodyY + hu(cursorHu) + part.outT;
         part.wrap.style.left = x.toFixed(2) + 'px';
         part.wrap.style.top = y.toFixed(2) + 'px';
         st.curPage.pgEl.appendChild(part.wrap);
@@ -1472,6 +1814,7 @@ function renderRelativeSection(st, secState, topPs) {
         }
       }
       cursorHu += trailSp;
+      prevNextHu = pp.next || 0;
       continue;
     }
 
@@ -1486,15 +1829,16 @@ function renderRelativeSection(st, secState, topPs) {
       const seg = segs[si];
       const vp = numAttr(seg, 'vertpos', 0);
       const vs = numAttr(seg, 'vertsize', 0);
-      if (pageBaseHu + vp + vs > capHu + 0.5 && st.curPage.hasContent) {
+      if (pageBaseHu + vp + vs > st.curPage.geo.capHu + 0.5 && st.curPage.hasContent) {
         newDocPage(st, secState);
         pageBaseHu = -vp;
       }
+      const geo = st.curPage.geo;
       const hp = hu(numAttr(seg, 'horzpos', 0));
       const hs = hu(numAttr(seg, 'horzsize', 0));
       const extra = indentExtraPx(pp, si);
-      const lineLeft = cfg.bodyX + hp + extra;
-      const lineTop = cfg.bodyY + hu(pageBaseHu + vp);
+      const lineLeft = geo.bodyX + hp + extra;
+      const lineTop = geo.bodyY + hu(pageBaseHu + vp);
       const lineW = Math.max(0, hs - extra);
       const from = numAttr(seg, 'textpos', 0);
       const to = (si + 1 < segs.length) ? numAttr(segs[si + 1], 'textpos', info.chars.length) : info.chars.length;
@@ -1502,18 +1846,20 @@ function renderRelativeSection(st, secState, topPs) {
         const lnEl = buildLineEl(info.chars, from, to, pp, (si === segs.length - 1), styles);
         if (lnEl) {
           placeLine(lnEl, lineLeft, lineTop, lineW, hu(vs), pp.align, lnEl._justify);
+          const spHu = Math.max(0, numAttr(seg, 'spacing', 0));
+          lnEl.dataset.pitch = (vs + hu(spHu)).toFixed(2);
           st.curPage.pgEl.appendChild(lnEl);
           st.curPage.hasContent = true;
         }
       }
       if (si === 0 && info.blocks.length) {
         placeBlocks(info.blocks, pp, { left: lineLeft, top: lineTop, width: lineW, height: hu(vs) },
-          st.curPage.pgEl, cfg.bodyX, cfg.bodyY, styles, pageCtx());
+          st.curPage.pgEl, geo.bodyX, geo.bodyY, styles, pageCtx());
         st.curPage.hasContent = true;
       }
     }
     cursorHu = pageBaseHu + paraH;
-    if (st.curPage.hasContent) { /* keep */ }
+    prevNextHu = pp.next || 0;
   }
 }
 
@@ -1522,14 +1868,15 @@ function newDocPage(st, secState) {
   const cfg = secState.cfg;
   st.pageSeq++;
   st.displayNum++;
+  const geo = computePageGeom(cfg, st.pageSeq);
   const pg = el('div', 'pg');
-  pg.dataset.w = String(cfg.wPx);
-  pg.dataset.h = String(cfg.hPx);
-  pg.style.width = cfg.wPx.toFixed(2) + 'px';
-  pg.style.height = cfg.hPx.toFixed(2) + 'px';
+  pg.dataset.w = String(geo.wPx);
+  pg.dataset.h = String(geo.hPx);
+  pg.style.width = geo.wPx.toFixed(2) + 'px';
+  pg.style.height = geo.hPx.toFixed(2) + 'px';
   const shell = el('div', 'page-shell');
-  shell.style.width = cfg.wPx + 'px';
-  shell.style.height = cfg.hPx + 'px';
+  shell.style.width = geo.wPx + 'px';
+  shell.style.height = geo.hPx + 'px';
   const badge = el('div', 'page-num-badge');
   badge.textContent = `${st.pageSeq}쪽`;
   shell.appendChild(pg);
@@ -1537,8 +1884,8 @@ function newDocPage(st, secState) {
   st.viewer.appendChild(shell);
 
   const page = {
-    seq: st.pageSeq, cfg, sec: secState, pgEl: pg, shellEl: shell,
-    displayNum: st.displayNum, hidePageNum: false, hasContent: false
+    seq: st.pageSeq, cfg, geo, sec: secState, pgEl: pg, shellEl: shell,
+    displayNum: st.displayNum, hidePageNum: false, hideHeader: false, hideFooter: false, hasContent: false
   };
   st.pages.push(page);
   st.curPage = page;
@@ -1549,6 +1896,7 @@ function newDocPage(st, secState) {
 
 function handleCtrls(ctrls, st, secState) {
   if (!ctrls || !ctrls.length) return;
+  if (!st.settings) st.settings = { pageNum: null, header: null, footer: null };
   for (const c of ctrls) {
     const ln = c.localName;
     if (ln === 'pageNum') {
@@ -1558,8 +1906,11 @@ function handleCtrls(ctrls, st, secState) {
         formatType: (c.getAttribute('formatType') || 'DIGIT').toUpperCase()
       };
       if (secState.pageNumFromSeq == null) secState.pageNumFromSeq = st.curPage.seq;
+      st.settings.pageNum = secState.pageNum; // 이후 섹션에도 쪽번호 설정 상속
     } else if (ln === 'pageHiding') {
       if (c.getAttribute('hidePageNum') === '1') st.curPage.hidePageNum = true;
+      if (c.getAttribute('hideHeader') === '1') st.curPage.hideHeader = true;
+      if (c.getAttribute('hideFooter') === '1') st.curPage.hideFooter = true;
     } else if (ln === 'newNum') {
       const numType = (c.getAttribute('numType') || 'PAGE').toUpperCase();
       if (numType === 'PAGE') {
@@ -1569,8 +1920,10 @@ function handleCtrls(ctrls, st, secState) {
       }
     } else if (ln === 'header') {
       secState.header = c;
+      st.settings.header = c;
     } else if (ln === 'footer') {
       secState.footer = c;
+      st.settings.footer = c;
     }
   }
 }
@@ -1603,8 +1956,7 @@ function addPageNumbers(st) {
     const lt = el('span', 'lt');
     const sp = makeSpan(txt, { pt: 10, color: '#000000', bold: false, sup: false, ul: null, strike: null, relSz: 100, spacing: 0, fontFamily: '"Noto Sans KR","Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif' });
     lt.appendChild(sp); d.appendChild(lt);
-    const pc = page.cfg;
-    const pageW = pc.wPx, pageH = pc.hPx;
+    const pc = page.geo || page.cfg;
     const sizePx = 10 * PT2PX;
     d.style.height = sizePx.toFixed(2) + 'px';
     d.style.lineHeight = sizePx.toFixed(2) + 'px';
@@ -1632,9 +1984,17 @@ function addPageNumbers(st) {
 function addHeaderFooter(st) {
   for (const page of st.pages) {
     const sec = page.sec;
+    const geo = page.geo || page.cfg;
     for (const which of ['header', 'footer']) {
       const ctrl = sec[which];
       if (!ctrl) continue;
+      if (which === 'header' && page.hideHeader) continue;
+      if (which === 'footer' && page.hideFooter) continue;
+      // applyPageType(ODD/EVEN/BOTH): 쪽수 패리티에 따라 적용 여부 확인
+      const apt = (ctrl.getAttribute('applyPageType') || 'BOTH').toUpperCase();
+      const isEven = (page.seq % 2 === 0);
+      if (apt === 'ODD' && isEven) continue;
+      if (apt === 'EVEN' && !isEven) continue;
       const sub = firstChild(ctrl, 'subList');
       if (!sub) continue;
       const subPs = directChildren(sub, 'p');
@@ -1643,17 +2003,18 @@ function addHeaderFooter(st) {
       for (const p of subPs) if ((p.textContent || '').trim()) { hasText = true; break; }
       if (!hasText) continue;
       const box = el('div', 'shape-box');
-      const cfg = page.cfg;
       if (which === 'header') {
-        box.style.left = hu(cfg.mL).toFixed(2) + 'px';
-        box.style.top = hu(cfg.mT).toFixed(2) + 'px';
-        box.style.width = cfg.bodyW.toFixed(2) + 'px';
+        // 머리말 영역 = [top, top+header]
+        box.style.left = geo.bodyX.toFixed(2) + 'px';
+        box.style.top = hu(geo.mT).toFixed(2) + 'px';
+        box.style.width = geo.bodyW.toFixed(2) + 'px';
       } else {
-        box.style.left = hu(cfg.mL).toFixed(2) + 'px';
-        box.style.top = (cfg.hPx - hu(cfg.mB + cfg.ftr)).toFixed(2) + 'px';
-        box.style.width = cfg.bodyW.toFixed(2) + 'px';
+        // 꼬리말 영역 = [pageH-(bottom+footer), pageH-footer]
+        box.style.left = geo.bodyX.toFixed(2) + 'px';
+        box.style.top = geo.ftrTop.toFixed(2) + 'px';
+        box.style.width = geo.bodyW.toFixed(2) + 'px';
       }
-      const ctx2 = Object.assign({}, st.ctxTemplate, { page: null, docState: null });
+      const ctx2 = Object.assign({}, st.ctxTemplate, { page: null, docState: null, textW: geo.bodyW, textLeft: geo.bodyX, pageW: geo.wPx, pageH: geo.hPx });
       let maxH = 0;
       for (const sp of subPs) {
         const res = renderParagraphInto(sp, box, 0, 0, st.styles, ctx2, { noBreak: true });
@@ -1665,8 +2026,87 @@ function addHeaderFooter(st) {
   }
 }
 
+// ---------- ABSOLUTE SECTION RENDERING (한글이 계산한 페이지 누적 vertpos 사용) ----------
+function renderAbsoluteSection(st, secState, topPs) {
+  const styles = st.styles, images = st.images;
+  for (let pi = 0; pi < topPs.length; pi++) {
+    const pEl = topPs[pi];
+    const pp = styles.paraMap[pEl.getAttribute('paraPrIDRef')] || DEFAULT_PARA;
+    const info = collectParagraph(pEl, styles, []);
+    const segs = getLines(pEl);
+    const hasPB = (pEl.getAttribute('pageBreak') === '1' || pEl.getAttribute('columnBreak') === '1');
+    const firstVp = segs.length ? numAttr(segs[0], 'vertpos', 0) : null;
+    let broke = false;
+    if (hasPB && st.curPage.hasContent) {
+      newDocPage(st, secState);
+      broke = true;
+    }
+    // 자연 쪽 나눔(vertpos가 페이지 누적값이라 다음 쪽에서 0 부근으로 리셋됨)
+    if (!broke && firstVp !== null && st.lastLineVpHu !== null && firstVp < st.lastLineVpHu - 5) {
+      newDocPage(st, secState);
+      broke = true;
+    }
+    // 컨트롤은 실제로 이 문단이 놓이는 쪽에 적용 (표/글상자 안 컨트롤 포함)
+    handleCtrls(collectCtrlEls(pEl), st, secState);
+
+    if (!segs.length) {
+      if (info.blocks.length) {
+        const geo = st.curPage.geo;
+        const ctx = { styles, images, textW: geo.bodyW, textLeft: geo.bodyX, pageW: geo.wPx, pageH: geo.hPx };
+        placeBlocks(info.blocks, pp, { left: geo.bodyX, top: geo.bodyY, width: geo.bodyW, height: 0 },
+          st.curPage.pgEl, geo.bodyX, geo.bodyY, styles, ctx);
+        st.curPage.hasContent = true;
+      }
+      continue;
+    }
+
+    for (let si = 0; si < segs.length; si++) {
+      const seg = segs[si];
+      const vpHuRaw = numAttr(seg, 'vertpos', 0);
+      if (si > 0 && st.lastLineVpHu !== null && vpHuRaw < st.lastLineVpHu - 5) {
+        newDocPage(st, secState);
+      }
+      st.lastLineVpHu = vpHuRaw;
+      const page = st.curPage;
+      const geo = page.geo;
+      const vp = hu(vpHuRaw);
+      const vs = hu(numAttr(seg, 'vertsize', 0));
+      const hp = hu(numAttr(seg, 'horzpos', 0));
+      const hs = hu(numAttr(seg, 'horzsize', 0));
+      const extra = indentExtraPx(pp, si);
+      const lineLeft = geo.bodyX + hp + extra;
+      const lineTop = geo.bodyY + vp;
+      const lineW = Math.max(0, hs - extra);
+
+      const from = numAttr(seg, 'textpos', 0);
+      const to = (si + 1 < segs.length) ? numAttr(segs[si + 1], 'textpos', info.chars.length) : info.chars.length;
+      if (info.chars.length && to > from) {
+        const lnEl = buildLineEl(info.chars, from, to, pp, (si === segs.length - 1), styles);
+        if (lnEl) {
+          placeLine(lnEl, lineLeft, lineTop, lineW, vs, pp.align, lnEl._justify);
+          const spHu = Math.max(0, numAttr(seg, 'spacing', 0));
+          lnEl.dataset.pitch = (vs + hu(spHu)).toFixed(2);
+          page.pgEl.appendChild(lnEl);
+          page.hasContent = true;
+        }
+      }
+      if (si === 0 && info.blocks.length) {
+        const ctx = { styles, images, textW: geo.bodyW, textLeft: geo.bodyX, pageW: geo.wPx, pageH: geo.hPx };
+        placeBlocks(info.blocks, pp, { left: lineLeft, top: lineTop, width: lineW, height: vs },
+          page.pgEl, geo.bodyX, geo.bodyY, styles, ctx);
+        page.hasContent = true;
+      }
+      if (!page.hasContent) page.hasContent = true;
+    }
+  }
+}
+
 // ---------- MAIN OPEN ----------
 async function openHwpxFile(file) {
+  if (!isAllowedFile(file.name)) {
+    showToast('HWPX/HWP 파일만 열 수 있습니다.');
+    return;
+  }
   if (file.name && file.name.toLowerCase().endsWith('.hwp')) {
     showToast('구버전 .hwp 파일은 지원하지 않습니다. 한글에서 .hwpx로 저장 후 열어주세요.', 4500);
     return;
@@ -1717,82 +2157,42 @@ async function openHwpxFile(file) {
     const st = {
       viewer, styles, images, pages: [], pageSeq: 0, displayNum: 0,
       curPage: null, lastLineVpHu: null, pendingExplicitBreak: false,
-      ctxTemplate: null
+      ctxTemplate: null,
+      settings: { pageNum: null, header: null, footer: null }
     };
     docState = st;
 
     for (const { doc: sDoc } of secDocs) {
       const cfg = extractSectionConfig(sDoc);
-      const secState = { cfg, pageNum: null, pageNumFromSeq: null, header: null, footer: null };
+      // 섹션별 설정이 없으면 이전 섹션의 쪽번호/머리말/꼬리말 설정을 상속
+      // (한글은 쪽번호 설정을 문서 첫 섹션에만 저장하기도 하며, 이후 섹션에도 같은 번호가 이어진다)
+      const secState = {
+        cfg, pageNum: st.settings.pageNum, pageNumFromSeq: null,
+        header: st.settings.header, footer: st.settings.footer
+      };
       newDocPage(st, secState);
-      st.ctxTemplate = { styles, images, textW: cfg.bodyW, page: true };
+      const g0 = st.curPage.geo;
+      st.ctxTemplate = { styles, images, textW: g0.bodyW, textLeft: g0.bodyX, pageW: g0.wPx, pageH: g0.hPx, page: true };
 
       const topPs = directChildren(sDoc.documentElement, 'p');
       if (detectParagraphRelativeLayout(topPs)) {
         renderRelativeSection(st, secState, topPs);
-        continue;
-      }
-      for (let pi = 0; pi < topPs.length; pi++) {
-        const pEl = topPs[pi];
-        const pp = styles.paraMap[pEl.getAttribute('paraPrIDRef')] || DEFAULT_PARA;
-        const ctrls = [];
-        const info = collectParagraph(pEl, styles, ctrls);
-        handleCtrls(ctrls, st, secState);
-        const segs = getLines(pEl);
-        if (!segs.length) continue;
-
-        const hasPB = (pEl.getAttribute('pageBreak') === '1' || pEl.getAttribute('columnBreak') === '1');
-        if (hasPB && st.curPage.hasContent) {
-          newDocPage(st, secState);
-        }
-
-        for (let si = 0; si < segs.length; si++) {
-          const seg = segs[si];
-          const vpHuRaw = numAttr(seg, 'vertpos', 0);
-          if (st.lastLineVpHu !== null && vpHuRaw < st.lastLineVpHu - 5) {
-            newDocPage(st, secState);
-          }
-          st.lastLineVpHu = vpHuRaw;
-          const page = st.curPage;
-          const cfgP = page.cfg;
-          const vp = hu(vpHuRaw);
-          const vs = hu(numAttr(seg, 'vertsize', 0));
-          const hp = hu(numAttr(seg, 'horzpos', 0));
-          const hs = hu(numAttr(seg, 'horzsize', 0));
-          const extra = indentExtraPx(pp, si);
-          const lineLeft = cfgP.bodyX + hp + extra;
-          const lineTop = cfgP.bodyY + vp;
-          const lineW = Math.max(0, hs - extra);
-
-          const from = numAttr(seg, 'textpos', 0);
-          const to = (si + 1 < segs.length) ? numAttr(segs[si + 1], 'textpos', info.chars.length) : info.chars.length;
-          if (info.chars.length && to > from) {
-            const lnEl = buildLineEl(info.chars, from, to, pp, (si === segs.length - 1), styles);
-            if (lnEl) {
-              placeLine(lnEl, lineLeft, lineTop, lineW, vs, pp.align, lnEl._justify);
-              page.pgEl.appendChild(lnEl);
-              page.hasContent = true;
-            }
-          }
-          if (si === 0 && info.blocks.length) {
-            placeBlocks(info.blocks, pp, { left: lineLeft, top: lineTop, width: lineW, height: vs },
-              page.pgEl, cfgP.bodyX, cfgP.bodyY, styles, { styles, images, textW: cfgP.bodyW });
-            page.hasContent = true;
-          }
-          if (!page.hasContent) page.hasContent = true;
-        }
+      } else {
+        renderAbsoluteSection(st, secState, topPs);
       }
     }
 
     addPageNumbers(st);
     addHeaderFooter(st);
 
-    document.getElementById('docInfo').textContent = `${file.name} (${st.pages.length}쪽)`;
+    const modTxt = file.lastModified ? ` · 수정 ${fmtDateTime(file.lastModified)}` : '';
+    document.getElementById('docInfo').textContent = `${file.name} (${st.pages.length}쪽${modTxt})`;
     zoomMode = 'fit';
     document.getElementById('zFit').classList.add('active');
     document.getElementById('z100').classList.remove('active');
     fitAllLines();
     setTimeout(applyScale, 30);
+    try { await saveRecentFile(file, { pages: st.pages.length }); refreshRecentList(); } catch (_) {}
     showToast(`문서를 열었습니다 (${st.pages.length}쪽)`, 2000);
   } catch (err) {
     console.error(err);
