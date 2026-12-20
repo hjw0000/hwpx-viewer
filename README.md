@@ -51,7 +51,7 @@
 | --- | --- |
 | `index.html` | 뷰어 본체 (화면·파서·렌더러·스타일이 모두 들어 있는 단일 HTML) |
 | `manifest.json` | PWA 매니페스트 (앱 이름·아이콘·공유 대상) |
-| `sw.js` | Service Worker (오프라인 캐시 `hwpx-viewer-pwa-v5`, 공유 파일 전달) |
+| `sw.js` | Service Worker (오프라인 캐시 `hwpx-viewer-pwa-v5.1`, 공유 파일 전달) |
 | `icon-192.png`, `icon-512.png` | 앱 아이콘 |
 | `LICENSE` | MIT 라이선스 |
 | `THIRD_PARTY_NOTICES.md` | JSZip 3.10.1 MIT 고지 |
