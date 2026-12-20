@@ -53,7 +53,8 @@
 | `manifest.json` | PWA 매니페스트 (앱 이름·아이콘·공유 대상) |
 | `sw.js` | Service Worker (오프라인 캐시 `hwpx-viewer-pwa-v5`, 공유 파일 전달) |
 | `icon-192.png`, `icon-512.png` | 앱 아이콘 |
-| `LICENSE` | MIT 라이선스 및 JSZip MIT 고지 |
+| `LICENSE` | MIT 라이선스 |
+| `THIRD_PARTY_NOTICES.md` | JSZip 3.10.1 MIT 고지 |
 
 ## 업데이트 방법
 
@@ -63,4 +64,4 @@
 ## 라이선스
 
 이 프로젝트는 [MIT License](LICENSE)로 배포합니다.
-ZIP 처리에 사용하는 **JSZip 3.10.1**은 MIT 라이선스(또는 GPLv3)로 배포되며, MIT 고지는 [LICENSE](LICENSE) 파일 끝에 포함되어 있습니다.
+ZIP 처리에 사용하는 **JSZip 3.10.1**은 MIT 라이선스(또는 GPLv3)로 배포되며, MIT 고지는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)에 포함되어 있습니다.
