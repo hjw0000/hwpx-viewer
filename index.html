@@ -98,56 +98,36 @@
   .viewer-wrap.show { display: flex; }
 
   .page-shell {
-    position: relative; overflow: hidden;
+    position: relative; overflow: hidden; flex: 0 0 auto;
     box-shadow: 0 4px 18px rgba(15, 23, 42, 0.22);
     background: #fff; border-radius: 2px;
   }
-  .a4-page {
-    width: 794px;
-    min-height: 1123px;
-    background: #fff;
-    padding: 56px 66px 56px 66px;
+  .pg {
+    position: relative; background: #fff; overflow: hidden;
     transform-origin: top left;
     color: #000;
-    font-family: "HY견고딕", "한컴돋움", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
-    line-height: 1.6;
-    word-break: keep-all;
-    display: flex;
-    flex-direction: column;
+    font-family: "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
   }
-  .page-header-slot {
-    font-size: 9pt; color: #475569; margin-bottom: 6px;
-    border-bottom: 0.5px solid #e2e8f0; padding-bottom: 3px;
+  .pg .ln {
+    position: absolute; white-space: pre; overflow: visible;
+    margin: 0; padding: 0; text-rendering: geometricPrecision;
   }
-  .page-body-slot { flex: 1 0 auto; }
-  .page-footnotes-slot {
-    margin-top: 10px; padding-top: 5px;
-    border-top: 0.75px solid #475569;
-    font-size: 8.5pt; color: #334155; line-height: 1.38;
-  }
-  .page-footer-slot {
-    margin-top: 8px; padding-top: 3px;
-    border-top: 0.5px solid #e2e8f0;
-    font-size: 9pt; color: #475569; text-align: center;
-  }
+  .pg .ln > .lt { display: inline-block; white-space: pre; }
+  .pg .ln > .lt > span { white-space: pre; }
+  .tbl-wrap { position: absolute; }
+  table.hwpx-tbl { border-collapse: collapse; table-layout: fixed; border-spacing: 0; }
+  table.hwpx-tbl td { position: relative; padding: 0; vertical-align: top; box-sizing: border-box; overflow: visible; }
+  .cell-in { position: absolute; overflow: visible; }
+  .pic-box { position: absolute; overflow: hidden; }
+  .pic-box img { display: block; border: 0; }
+  .shape-box { position: absolute; box-sizing: border-box; }
   .page-num-badge {
-    position: absolute; bottom: 6px; right: 10px; font-size: 10px;
-    color: #64748b; background: rgba(255,255,255,0.85);
-    padding: 1px 6px; border-radius: 4px; pointer-events: none;
+    position: absolute; bottom: 4px; right: 6px; font-size: 10px;
+    color: #64748b; background: rgba(255,255,255,0.78);
+    padding: 1px 5px; border-radius: 4px; pointer-events: none;
   }
-
-  /* Rendered HWPX Elements */
-  .hwpx-p { margin: 0 0 2px 0; min-height: 10px; white-space: pre-wrap; word-break: break-word; }
-  .hwpx-p.dist { display: flex; justify-content: space-between; align-items: baseline; white-space: nowrap; }
-  .hwpx-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 4px 0 6px 0; }
-  .hwpx-tbl td { vertical-align: middle; word-break: break-word; }
-  .hwpx-img { max-width: 100%; height: auto; display: block; margin: 5px auto; }
-  .hwpx-textbox {
-    border: 1px solid #64748b; background: #f8fafc;
-    padding: 6px 9px; margin: 5px 0; border-radius: 2px;
-  }
-  .hwpx-fn-mark { font-size: 0.72em; vertical-align: super; color: #2563eb; font-weight: 700; margin-left: 1px; }
-  .hwpx-tab { display: inline-block; width: 2.2em; }
 
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
@@ -166,7 +146,7 @@
       page-break-after: always; break-after: page;
     }
     .page-shell:last-child { page-break-after: auto; break-after: auto; }
-    .a4-page { transform: none !important; width: 210mm !important; min-height: 297mm !important; }
+    .pg { transform: none !important; }
   }
 </style>
 </head>
@@ -200,7 +180,7 @@
     <h2 class="drop-title">HWPX 문서 바로 보기</h2>
     <p class="drop-sub">
       스마트폰에 저장된 <b>.hwpx</b> 파일을 선택하면<br/>
-      원본 A4 서식 그대로 즉시 확인할 수 있습니다.
+      한글 문서의 쪽 배치 그대로 즉시 확인할 수 있습니다.
     </p>
     <button class="btn btn-primary big-open-btn" type="button">HWPX 파일 선택하기</button>
     <div class="security-pill">🔒 100% 기기 내 처리 · 외부 서버 전송 없음</div>
@@ -280,22 +260,23 @@ function revokeAllObjectUrls() {
 // Constants & Zoom
 let zoomMode = 'fit';
 let currentScale = 1.0;
-const HWPUNIT_TO_PX = 96 / 7200; // 1pt = 100 HWPUNIT = 1.3333px
+const K = 96 / 7200;          // 1 HWPUNIT = 1/7200 inch -> CSS px
+const PT2PX = 96 / 72;        // 1pt = 1.333px
 
 function applyScale() {
   const shells = document.querySelectorAll('.page-shell');
   if (!shells.length) return;
   const availW = Math.max(280, window.innerWidth - 20);
   shells.forEach((shell) => {
-    const page = shell.querySelector('.a4-page');
-    const pageW = parseFloat(page.dataset.pageW || '794');
-    const pageH = parseFloat(page.dataset.pageH || '1123');
+    const page = shell.querySelector('.pg');
+    if (!page) return;
+    const pageW = parseFloat(page.dataset.w || '794');
+    const pageH = parseFloat(page.dataset.h || '1123');
     const scale = (zoomMode === 'fit') ? Math.min(1.0, availW / pageW) : currentScale;
     if (zoomMode === 'fit') currentScale = scale;
     page.style.transform = `scale(${scale})`;
-    const rawH = Math.max(pageH, page.scrollHeight);
     shell.style.width = Math.round(pageW * scale) + 'px';
-    shell.style.height = Math.round(rawH * scale) + 'px';
+    shell.style.height = Math.round(pageH * scale) + 'px';
   });
 }
 
@@ -342,7 +323,7 @@ dropCard.addEventListener('drop', (e) => {
   if (f) openHwpxFile(f);
 });
 
-// ---------- FAST DIRECT-CHILD XML HELPERS ----------
+// ---------- XML HELPERS ----------
 function firstChild(el, localName) {
   if (!el) return null;
   for (let ch = el.firstChild; ch; ch = ch.nextSibling) {
@@ -350,7 +331,6 @@ function firstChild(el, localName) {
   }
   return null;
 }
-
 function directChildren(el, localName) {
   const out = [];
   if (!el) return out;
@@ -359,7 +339,6 @@ function directChildren(el, localName) {
   }
   return out;
 }
-
 function findShallow(el, localName, maxDepth = 4) {
   if (!el || maxDepth <= 0) return null;
   for (let ch = el.firstChild; ch; ch = ch.nextSibling) {
@@ -371,510 +350,408 @@ function findShallow(el, localName, maxDepth = 4) {
   }
   return null;
 }
+function numAttr(el, name, def = 0) {
+  if (!el) return def;
+  const v = parseFloat(el.getAttribute(name));
+  return isNaN(v) ? def : v;
+}
+function hu(v) { return (typeof v === 'number' ? v : parseFloat(v) || 0) * K; }
+function el(tag, cls) { const e = document.createElement(tag); if (cls) e.className = cls; return e; }
 
-function mapBorderCss(bEl) {
-  if (!bEl) return 'none';
-  const type = (bEl.getAttribute('type') || 'NONE').toUpperCase();
-  if (type === 'NONE') return 'none';
-  const color = bEl.getAttribute('color') || '#000000';
-  const mm = parseFloat(bEl.getAttribute('width') || '0.12') || 0.12;
-  if (type.includes('DOUBLE')) return `${Math.max(2.6, mm * 6.5)}px double ${color}`;
-  if (type.includes('DASH')) return `${mm >= 0.35 ? 1.5 : 0.8}px dashed ${color}`;
-  if (type.includes('DOT')) return `${mm >= 0.35 ? 1.5 : 0.8}px dotted ${color}`;
-  return `${mm >= 0.35 ? 1.5 : 0.75}px solid ${color}`;
+// HWP private-use symbol glyphs (한컴 심볼 폰트) -> 유니코드 대체
+const SYM_MAP = {
+  '\u{F02B1}': '\u2460', '\u{F02B2}': '\u2461', '\u{F02B3}': '\u2462', '\u{F02B4}': '\u2463', '\u{F02B5}': '\u2464',
+  '\u{F02B6}': '\u2465', '\u{F02B7}': '\u2466', '\u{F02B8}': '\u2467', '\u{F02B9}': '\u2468',
+  '\u{F02A1}': '\u2776', '\u{F02A2}': '\u2777', '\u{F02A3}': '\u2778', '\u{F02A4}': '\u2779', '\u{F02A5}': '\u277A'
+};
+
+// ---------- HEADER.XML PARSING ----------
+function fontStack(hangulFace, latinFace) {
+  const f = (hangulFace || latinFace || '').trim();
+  const l = (latinFace || '').trim();
+  const low = f.toLowerCase();
+  const serifKw = ['명조', '바탕', '궁서', '신명', 'batang', 'serif', 'myungjo', 'times'];
+  const isSerif = serifKw.some((k) => low.includes(k));
+  if (isSerif) {
+    return `"${f}", "${l}", "Noto Serif KR", "Noto Serif CJK KR", "Nanum Myeongjo", "Batang", "AppleMyungjo", serif`;
+  }
+  return `"${f}", "${l}", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
 }
 
-function mapFontFamily(faceName) {
-  if (!faceName) return '"한컴돋움", "맑은 고딕", "Apple SD Gothic Neo", sans-serif';
-  const f = faceName.toLowerCase();
-  if (f.includes('명조') || f.includes('바탕') || f.includes('궁서') || f.includes('serif')) {
-    return `"${faceName}", "휴먼명조", "함초롬바탕", "Batang", "AppleMyungjo", serif`;
+function mapBorderCss(bEl) {
+  if (!bEl) return null;
+  const type = (bEl.getAttribute('type') || 'NONE').toUpperCase();
+  if (type === 'NONE') return null;
+  const color = bEl.getAttribute('color') || '#000000';
+  const wStr = bEl.getAttribute('width') || '0.12 mm';
+  const mm = parseFloat(wStr);
+  const wpx = Math.max(0.35, (isNaN(mm) ? 0.12 : mm) * 96 / 25.4);
+  let style = 'solid';
+  if (type.includes('DOUBLE')) style = 'double';
+  else if (type.includes('DASH') || type.includes('DOT') || type.includes('CIRCLE')) {
+    // 한글은 0.1~0.12mm 같은 극세 DASH 선을 사실상 실선처럼 출력한다
+    style = (wpx >= 0.6) ? (type.includes('DOT') || type.includes('CIRCLE') ? 'dotted' : 'dashed') : 'solid';
   }
-  return `"${faceName}", "한컴돋움", "맑은 고딕", "Apple SD Gothic Neo", sans-serif`;
+  let width = wpx;
+  if (style === 'double') width = Math.max(3, wpx * 1.5);
+  return { type, style, width, color };
+}
+
+function parseFillBrush(bf) {
+  // fillBrush lives in hc namespace (core) in most files, but match by localName
+  let fb = null;
+  for (let ch = bf.firstChild; ch; ch = ch.nextSibling) {
+    if (ch.nodeType === 1 && ch.localName === 'fillBrush') { fb = ch; break; }
+  }
+  if (!fb) return null;
+  for (let ch = fb.firstChild; ch; ch = ch.nextSibling) {
+    if (ch.nodeType !== 1) continue;
+    if (ch.localName === 'winBrush') {
+      const fc = ch.getAttribute('faceColor');
+      if (fc && fc.toLowerCase() !== 'none') return { css: fc };
+    } else if (ch.localName === 'gradation') {
+      const colors = [];
+      for (let c = ch.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 1 && c.localName === 'color') colors.push(c.getAttribute('value') || '#ffffff');
+      }
+      if (colors.length >= 2) {
+        const type = (ch.getAttribute('type') || 'LINEAR').toUpperCase();
+        if (type === 'RADIAL') {
+          const cx = numAttr(ch, 'centerX', 50), cy = numAttr(ch, 'centerY', 50);
+          return { css: `radial-gradient(circle at ${cx}% ${cy}%, ${colors.join(', ')})` };
+        }
+        const angle = numAttr(ch, 'angle', 0);
+        return { css: `linear-gradient(${angle}deg, ${colors.join(', ')})` };
+      }
+    } else if (ch.localName === 'imgBrush') {
+      // image fill not supported -> none
+    }
+  }
+  return null;
 }
 
 function parseHeaderXml(hdrDoc) {
-  const fontMap = {};
-  const charMap = {};
-  const paraMap = {};
-  const bfMap = {};
+  const fontH = {}, fontL = {};
+  const charMap = {}, paraMap = {}, bfMap = {};
+  const root = hdrDoc.documentElement;
+  const refList = findShallow(root, 'refList', 2) || root;
 
-  const refList = findShallow(hdrDoc.documentElement, 'refList', 2) || hdrDoc.documentElement;
-
-  // 1. fontfaces (Hangul font family mapping)
-  const fontfaces = firstChild(refList, 'fontfaces');
-  if (fontfaces) {
-    for (let ff = fontfaces.firstChild; ff; ff = ff.nextSibling) {
-      if (ff.nodeType === 1 && ff.localName === 'fontface' && ff.getAttribute('lang') === 'HANGUL') {
-        for (let fEl = ff.firstChild; fEl; fEl = fEl.nextSibling) {
-          if (fEl.nodeType === 1 && fEl.localName === 'font') {
-            fontMap[fEl.getAttribute('id')] = mapFontFamily(fEl.getAttribute('face'));
-          }
-        }
-      }
+  // 1. fontfaces
+  for (const ff of directChildren(firstChild(refList, 'fontfaces'), 'fontface')) {
+    const lang = (ff.getAttribute('lang') || '').toUpperCase();
+    const target = lang === 'HANGUL' ? fontH : (lang === 'LATIN' ? fontL : null);
+    if (!target) continue;
+    for (const fEl of directChildren(ff, 'font')) {
+      target[fEl.getAttribute('id')] = fEl.getAttribute('face') || '';
     }
   }
 
-  // 2. charPr (exact pt, fontFamily, ratio, spacing, bold, color)
-  const charProps = firstChild(refList, 'charProperties');
-  if (charProps) {
-    for (let cp = charProps.firstChild; cp; cp = cp.nextSibling) {
-      if (cp.nodeType !== 1 || cp.localName !== 'charPr') continue;
-      const id = cp.getAttribute('id');
-      const h = parseInt(cp.getAttribute('height') || '1000', 10);
-      const color = cp.getAttribute('textColor') || '#000000';
-      let bold = false, ratio = 100, spacing = 0, fontId = '0';
-      for (let sub = cp.firstChild; sub; sub = sub.nextSibling) {
-        if (sub.nodeType !== 1) continue;
-        const ln = sub.localName;
-        if (ln === 'bold') bold = true;
-        else if (ln === 'fontRef') fontId = sub.getAttribute('hangul') || '0';
-        else if (ln === 'ratio') ratio = parseInt(sub.getAttribute('hangul') || '100', 10);
-        else if (ln === 'spacing') spacing = parseInt(sub.getAttribute('hangul') || '0', 10);
-      }
-      charMap[id] = {
-        pt: h / 100,
-        color: color === 'none' ? '#000000' : color,
-        bold,
-        ratio,
-        spacing,
-        fontFamily: fontMap[fontId] || null
-      };
+  // 2. charPr
+  for (const cp of directChildren(firstChild(refList, 'charProperties'), 'charPr')) {
+    const id = cp.getAttribute('id');
+    const pt = numAttr(cp, 'height', 1000) / 100;
+    const textColor = cp.getAttribute('textColor') || '#000000';
+    const shade = cp.getAttribute('shadeColor');
+    const st = {
+      pt,
+      color: (textColor.toLowerCase() === 'none') ? '#000000' : textColor,
+      bg: (shade && shade.toLowerCase() !== 'none') ? shade : null,
+      bold: false, sup: false,
+      ul: null, strike: null,
+      ratio: 100, spacing: 0, relSz: 100, offset: 0,
+      fontFamily: null
+    };
+    const fontRef = firstChild(cp, 'fontRef');
+    let fontId = '0';
+    if (fontRef) {
+      const hid = fontRef.getAttribute('hangul');
+      const lid = fontRef.getAttribute('latin');
+      fontId = hid || lid || '0';
+      st.fontFamily = fontStack(fontH[hid], fontL[lid]);
     }
+    for (let sub = cp.firstChild; sub; sub = sub.nextSibling) {
+      if (sub.nodeType !== 1) continue;
+      const ln = sub.localName;
+      if (ln === 'bold') st.bold = true;
+      else if (ln === 'supscript') st.sup = true;
+      else if (ln === 'underline') {
+        if ((sub.getAttribute('type') || 'NONE').toUpperCase() !== 'NONE') st.ul = sub.getAttribute('color') || '#000000';
+      } else if (ln === 'strikeout') {
+        const sh = (sub.getAttribute('shape') || 'NONE').toUpperCase();
+        if (sh !== 'NONE' && sh !== '3D') st.strike = sub.getAttribute('color') || '#000000';
+      } else if (ln === 'ratio') st.ratio = numAttr(sub, 'hangul', 100);
+      else if (ln === 'spacing') st.spacing = numAttr(sub, 'hangul', 0);
+      else if (ln === 'relSz') st.relSz = numAttr(sub, 'hangul', 100);
+      else if (ln === 'offset') st.offset = numAttr(sub, 'hangul', 0);
+    }
+    if (!st.fontFamily) st.fontFamily = fontStack(fontH[fontId], fontL[fontId]);
+    // 한컴 전용 제목/굵은 글꼴은 bold 플래그 없이도 굵게 표시되므로 대체 글꼴에서 굵기 힌트 적용
+    const faceName = (fontH[fontId] || '').toLowerCase();
+    if (/헤드라인|견고딕|윤고딕\s*24|윤고딕\s*230|윤고딕\s*240|hy헤드라인/.test(faceName)) st.weightHint = 700;
+    else if (/윤고딕\s*220/.test(faceName)) st.weightHint = 600;
+    charMap[id] = st;
   }
 
-  // 3. paraPr (align, intent, left, right, prev, next, lineSpacing)
-  const paraProps = firstChild(refList, 'paraProperties');
-  if (paraProps) {
-    for (let pp = paraProps.firstChild; pp; pp = pp.nextSibling) {
-      if (pp.nodeType !== 1 || pp.localName !== 'paraPr') continue;
-      const id = pp.getAttribute('id');
-      const alignEl = firstChild(pp, 'align');
-      const align = alignEl ? (alignEl.getAttribute('horizontal') || 'LEFT').toUpperCase() : 'LEFT';
-
-      // Prefer hp:case (HwpUnitChar) margin/lineSpacing over hp:default
-      const sw = firstChild(pp, 'switch');
-      const caseEl = sw ? firstChild(sw, 'case') : null;
-      const mgParent = caseEl || pp;
-      const mgEl = firstChild(mgParent, 'margin') || findShallow(pp, 'margin', 4);
-      let intent = 0, left = 0, right = 0, prev = 0, next = 0;
-      if (mgEl) {
-        const getV = (name) => {
-          const el = firstChild(mgEl, name);
-          return el ? parseInt(el.getAttribute('value') || '0', 10) : 0;
-        };
-        intent = getV('intent');
-        left = getV('left');
-        right = getV('right');
-        prev = getV('prev');
-        next = getV('next');
+  // 3. paraPr
+  for (const pp of directChildren(firstChild(refList, 'paraProperties'), 'paraPr')) {
+    const id = pp.getAttribute('id');
+    const alignEl = firstChild(pp, 'align');
+    const align = alignEl ? (alignEl.getAttribute('horizontal') || 'LEFT').toUpperCase() : 'LEFT';
+    const sw = firstChild(pp, 'switch');
+    const caseEl = sw ? firstChild(sw, 'case') : null;
+    const mgParent = caseEl || pp;
+    const mgEl = firstChild(mgParent, 'margin') || findShallow(pp, 'margin', 4);
+    const m = { intent: 0, left: 0, right: 0, prev: 0, next: 0 };
+    if (mgEl) {
+      for (const k of Object.keys(m)) {
+        const e = firstChild(mgEl, k);
+        if (e) m[k] = numAttr(e, 'value', 0);
       }
-      const lsEl = firstChild(mgParent, 'lineSpacing') || findShallow(pp, 'lineSpacing', 4);
-      const lsType = lsEl ? (lsEl.getAttribute('type') || 'PERCENT').toUpperCase() : 'PERCENT';
-      const lsVal = lsEl ? parseInt(lsEl.getAttribute('value') || '160', 10) : 160;
-
-      paraMap[id] = {
-        align,
-        intentPx: intent * HWPUNIT_TO_PX,
-        leftPx: left * HWPUNIT_TO_PX,
-        rightPx: right * HWPUNIT_TO_PX,
-        prevPx: prev * HWPUNIT_TO_PX,
-        nextPx: next * HWPUNIT_TO_PX,
-        lsType,
-        lsVal
+    }
+    const lsEl = firstChild(mgParent, 'lineSpacing') || findShallow(pp, 'lineSpacing', 4);
+    const lsType = lsEl ? (lsEl.getAttribute('type') || 'PERCENT').toUpperCase() : 'PERCENT';
+    const lsVal = lsEl ? numAttr(lsEl, 'value', 160) : 160;
+    const bEl = firstChild(pp, 'border');
+    let border = null;
+    if (bEl) {
+      border = {
+        bfId: bEl.getAttribute('borderFillIDRef'),
+        offL: numAttr(bEl, 'offsetLeft', 0), offR: numAttr(bEl, 'offsetRight', 0),
+        offT: numAttr(bEl, 'offsetTop', 0), offB: numAttr(bEl, 'offsetBottom', 0)
       };
     }
+    paraMap[id] = { align, intent: m.intent, left: m.left, right: m.right, prev: m.prev, next: m.next, lsType, lsVal, border };
   }
 
   // 4. borderFill
-  const bfProps = firstChild(refList, 'borderFills');
-  if (bfProps) {
-    for (let bf = bfProps.firstChild; bf; bf = bf.nextSibling) {
-      if (bf.nodeType !== 1 || bf.localName !== 'borderFill') continue;
-      const id = bf.getAttribute('id');
-      let left = 'none', right = 'none', top = 'none', bottom = 'none', bg = 'transparent';
-      for (let sub = bf.firstChild; sub; sub = sub.nextSibling) {
-        if (sub.nodeType !== 1) continue;
-        const ln = sub.localName;
-        if (ln === 'leftBorder') left = mapBorderCss(sub);
-        else if (ln === 'rightBorder') right = mapBorderCss(sub);
-        else if (ln === 'topBorder') top = mapBorderCss(sub);
-        else if (ln === 'bottomBorder') bottom = mapBorderCss(sub);
-        else if (ln === 'fillBrush') {
-          const wb = firstChild(sub, 'winBrush');
-          if (wb) {
-            const fc = wb.getAttribute('faceColor');
-            if (fc && fc !== 'none' && fc.toLowerCase() !== '#ffffff') bg = fc;
-          }
-        }
-      }
-      bfMap[id] = { left, right, top, bottom, bg };
+  for (const bf of directChildren(firstChild(refList, 'borderFills'), 'borderFill')) {
+    const id = bf.getAttribute('id');
+    const sides = { left: null, right: null, top: null, bottom: null };
+    for (const sd of ['left', 'right', 'top', 'bottom']) {
+      const e = firstChild(bf, sd + 'Border');
+      if (e) sides[sd] = mapBorderCss(e);
     }
+    const fill = parseFillBrush(bf);
+    bfMap[id] = { sides, bg: fill ? fill.css : null };
   }
 
-  return { charMap, paraMap, bfMap };
+  return { charMap, paraMap, bfMap, defaultChar: { pt: 10, color: '#000000', bg: null, bold: false, sup: false, ul: null, strike: null, ratio: 100, spacing: 0, relSz: 100, offset: 0, fontFamily: fontStack('', '') } };
 }
 
-function renderRunContent(runEl, styles, targetInlineP) {
-  const cid = runEl.getAttribute('charPrIDRef');
-  const cs = styles.charMap[cid] || { pt: 11, color: '#000', bold: false, ratio: 100, spacing: 0, fontFamily: null };
-  let added = false;
+const DEFAULT_PARA = { align: 'LEFT', intent: 0, left: 0, right: 0, prev: 0, next: 0, lsType: 'PERCENT', lsVal: 160, border: null };
 
-  const makeSpan = (text) => {
-    const span = document.createElement('span');
-    span.textContent = text;
-    // Exact font size (adjusted slightly by ratio so narrow Hangul text matches line wraps)
-    const ratioFactor = cs.ratio && cs.ratio < 95 ? (0.85 + (cs.ratio / 100) * 0.15) : 1.0;
-    span.style.fontSize = (cs.pt * ratioFactor).toFixed(1) + 'pt';
-    span.style.color = cs.color;
-    if (cs.bold) span.style.fontWeight = '700';
-    if (cs.fontFamily) span.style.fontFamily = cs.fontFamily;
-    const lsPx = (cs.spacing ? cs.spacing * 0.08 : 0) + (cs.ratio < 92 ? -0.4 : 0);
-    if (lsPx !== 0) span.style.letterSpacing = lsPx.toFixed(2) + 'px';
-    return span;
+// ---------- SHAPE / BLOCK TAGS ----------
+const SHAPE_TAGS = new Set(['rect', 'ellipse', 'polygon', 'line', 'connectLine', 'curve', 'arc', 'container', 'ooxmlChart', 'chart']);
+
+// ---------- LINE RENDERING ----------
+function makeSpan(text, cs) {
+  const span = document.createElement('span');
+  span.textContent = text;
+  const fs = cs.pt * PT2PX * ((cs.relSz || 100) / 100);
+  span.style.fontSize = fs.toFixed(2) + 'px';
+  if (cs.color && cs.color.toLowerCase() !== '#000000') span.style.color = cs.color;
+  if (cs.bold) span.style.fontWeight = '700';
+  else if (cs.weightHint) span.style.fontWeight = String(cs.weightHint);
+  if (cs.fontFamily) span.style.fontFamily = cs.fontFamily;
+  if (cs.bg) span.style.backgroundColor = cs.bg;
+  if (cs.spacing) {
+    if (cs.spacing < 0) {
+      // 한글 '자간' 음수(좁은 자간): 글자 폭 자체를 %로 축소 (fitAllLines에서 폭/스케일 확정)
+      span.style.display = 'inline-block';
+      span.style.whiteSpace = 'pre';
+      span.dataset.sp = String(cs.spacing);
+    } else {
+      span.style.letterSpacing = (cs.spacing / 100 * fs).toFixed(2) + 'px';
+    }
+  }
+  const decos = [];
+  if (cs.ul) decos.push('underline');
+  if (cs.strike) decos.push('line-through');
+  if (decos.length) {
+    span.style.textDecorationLine = decos.join(' ');
+    if (cs.ul) span.style.textDecorationColor = cs.ul;
+  }
+  if (cs.sup) span.style.verticalAlign = 'super';
+  else if (cs.offset) span.style.verticalAlign = (cs.offset > 0 ? 'super' : 'sub');
+  return span;
+}
+
+function buildLineEl(chars, from, to, paraPr, isLastSeg, styles) {
+  let end = to;
+  while (end > from && chars[end - 1] && chars[end - 1].ch === '\n') end--;
+  if (end <= from) return null;
+  let anyText = false;
+  for (let i = from; i < end; i++) {
+    if (chars[i].ch !== '\t') { anyText = true; break; }
+  }
+  if (!anyText) return null;
+
+  const ln = el('div', 'ln');
+  const lt = el('span', 'lt');
+  lt.style.tabSize = '2';
+  let curCs = null, buf = '';
+  const flush = () => {
+    if (buf && curCs) lt.appendChild(makeSpan(buf, curCs));
+    buf = '';
   };
+  for (let i = from; i < end; i++) {
+    const c = chars[i];
+    if (c.ch === '\t') {
+      if (c.tabW > 0) {
+        flush();
+        const tb = document.createElement('span');
+        tb.style.display = 'inline-block';
+        tb.style.width = hu(c.tabW).toFixed(2) + 'px';
+        tb.style.whiteSpace = 'pre';
+        tb.style.overflow = 'hidden';
+        tb.style.verticalAlign = 'baseline';
+        const ld = c.leader || 0;
+        if (ld === 3) tb.textContent = '\u00B7'.repeat(120);
+        else if (ld === 2) tb.textContent = '-'.repeat(120);
+        else if (ld === 1) tb.textContent = '_'.repeat(120);
+        lt.appendChild(tb);
+      } else buf += '\t';
+    }
+    else if (c.cs !== curCs) { flush(); curCs = c.cs; buf = c.ch; }
+    else buf += c.ch;
+  }
+  flush();
+  ln.appendChild(lt);
+  ln._align = paraPr.align;
+  ln._justify = (paraPr.align === 'DISTRIBUTE') || (paraPr.align === 'JUSTIFY' && !isLastSeg);
+  return ln;
+}
 
-  for (let ch = runEl.firstChild; ch; ch = ch.nextSibling) {
-    if (ch.nodeType !== 1 || ch.localName !== 't') continue;
-    // Handle text nodes AND inline <hp:lineBreak/>, <hp:tab/> inside <hp:t>
-    for (let sub = ch.firstChild; sub; sub = sub.nextSibling) {
-      if (sub.nodeType === 3) {
-        if (sub.nodeValue) {
-          targetInlineP.appendChild(makeSpan(sub.nodeValue));
-          added = true;
+function placeLine(ln, leftPx, topPx, widthPx, heightPx, align, justify) {
+  ln.style.left = leftPx.toFixed(2) + 'px';
+  ln.style.top = topPx.toFixed(2) + 'px';
+  ln.style.height = heightPx.toFixed(2) + 'px';
+  ln.style.lineHeight = heightPx.toFixed(2) + 'px';
+  if (widthPx > 0) ln.style.width = widthPx.toFixed(2) + 'px';
+  ln.dataset.w = widthPx.toFixed(2);
+  ln.dataset.align = (align === 'CENTER') ? 'center' : (align === 'RIGHT' ? 'right' : 'left');
+  ln.style.textAlign = ln.dataset.align;
+  if (justify && widthPx > 0) ln.dataset.justify = '1';
+}
+
+function fitAllLines() {
+  // 음수 자간(글자 폭 축소) 처리: 자연 폭을 잰 뒤 박스 폭을 줄이고 scaleX로 글리프도 축소
+  document.querySelectorAll('.pg span[data-sp]').forEach((sp) => {
+    const nat = sp.getBoundingClientRect().width;
+    if (!(nat > 0)) return;
+    const k = Math.max(0.5, 1 + parseFloat(sp.dataset.sp) / 100);
+    sp.style.width = (nat * k).toFixed(3) + 'px';
+    sp.style.transform = `scaleX(${k.toFixed(4)})`;
+    sp.style.transformOrigin = 'left center';
+  });
+  const lines = document.querySelectorAll('.pg .ln');
+  lines.forEach((ln) => {
+    const lt = ln.firstElementChild;
+    if (!lt) return;
+    const avail = parseFloat(ln.dataset.w || '0');
+    if (!(avail > 0)) return;
+    lt.style.width = 'max-content';
+    const natural = lt.getBoundingClientRect().width;
+    lt.style.width = '';
+    if (natural > avail + 0.5) {
+      const cellIn = ln.closest ? ln.closest('.cell-in') : null;
+      if (cellIn && natural > avail * 1.28) {
+        // 셀 안 문단의 lineseg가 실제 줄바꿈을 담지 못한 경우(한 줄로 비정상 과적 시):
+        // 글자를 짜부라뜨리지 않고 셀 폭에 맞춰 자연스럽게 줄바꿈한다.
+        const oldH = parseFloat(ln.style.height || '0') || 0;
+        const pitch = parseFloat(ln.dataset.pitch || '0') || (oldH * 1.4);
+        ln.classList.add('wrap-reflow');
+        ln.style.whiteSpace = 'normal';
+        ln.style.height = 'auto';
+        if (pitch > 0) ln.style.lineHeight = pitch.toFixed(2) + 'px';
+        lt.style.display = 'block';
+        lt.style.width = avail.toFixed(2) + 'px';
+        lt.style.whiteSpace = 'pre-wrap';
+        lt.style.overflowWrap = 'anywhere';
+        lt.querySelectorAll('span').forEach((s) => { if (!s.dataset.sp) s.style.whiteSpace = 'inherit'; });
+        const newH = ln.getBoundingClientRect().height;
+        const delta = newH - oldH;
+        if (delta > 0.5) {
+          const va = cellIn.dataset.va || 'TOP';
+          const top = parseFloat(cellIn.style.top || '0') || 0;
+          if (va === 'CENTER') cellIn.style.top = Math.max(0, top - delta / 2).toFixed(2) + 'px';
+          else if (va === 'BOTTOM') cellIn.style.top = Math.max(0, top - delta).toFixed(2) + 'px';
         }
-      } else if (sub.nodeType === 1) {
-        if (sub.localName === 'lineBreak') {
-          targetInlineP.appendChild(document.createElement('br'));
-          added = true;
-        } else if (sub.localName === 'tab') {
-          const tabSp = document.createElement('span');
-          tabSp.className = 'hwpx-tab';
-          tabSp.innerHTML = '&nbsp;';
-          targetInlineP.appendChild(tabSp);
-          added = true;
-        } else if (sub.localName === 'fwSpace' || sub.localName === 'nbSpace') {
-          targetInlineP.appendChild(makeSpan('\u00A0'));
-          added = true;
-        }
+        return;
       }
+      const k = avail / natural;
+      lt.style.transform = `scaleX(${k.toFixed(5)})`;
+      lt.style.transformOrigin = (ln.dataset.align === 'right') ? 'right top' : (ln.dataset.align === 'center' ? 'center top' : 'left top');
+    } else if (ln.dataset.justify === '1' && natural >= avail * 0.93) {
+      lt.style.display = 'block';
+      lt.style.width = avail.toFixed(2) + 'px';
+      lt.style.textAlign = 'justify';
+      lt.style.textAlignLast = 'justify';
     }
-  }
-  return added;
+  });
 }
 
-function renderPicElement(picEl, imgMap) {
-  const imgTag = findShallow(picEl, 'img', 3);
-  const ref = imgTag ? imgTag.getAttribute('binaryItemIDRef') : null;
-  if (!ref || !imgMap[ref]) return null;
-
-  const img = document.createElement('img');
-  img.className = 'hwpx-img';
-  img.loading = 'lazy';
-  img.src = imgMap[ref];
-
-  const szEl = firstChild(picEl, 'curSz') || firstChild(picEl, 'sz') || firstChild(picEl, 'orgSz');
-  if (szEl) {
-    const wHu = parseInt(szEl.getAttribute('width') || '0', 10);
-    if (wHu > 0) {
-      const wPx = Math.round(wHu * HWPUNIT_TO_PX);
-      if (wPx > 10) img.style.width = wPx + 'px';
-    }
-  }
-  return img;
-}
-
-function renderTextboxElement(shapeEl, styles, imgMap, ctx) {
-  const drawText = firstChild(shapeEl, 'drawText');
-  if (!drawText) return null;
-  const subList = firstChild(drawText, 'subList');
-  if (!subList) return null;
-
-  const box = document.createElement('div');
-  box.className = 'hwpx-textbox';
-  let hasAny = false;
-  for (let pEl = subList.firstChild; pEl; pEl = pEl.nextSibling) {
-    if (pEl.nodeType !== 1 || pEl.localName !== 'p') continue;
-    const node = renderParagraphElement(pEl, styles, imgMap, true, ctx);
-    if (node) {
-      box.appendChild(node);
-      hasAny = true;
-    }
-  }
-  return hasAny ? box : null;
-}
-
-function computeTableColWidths(tblEl, trs) {
-  const colCnt = parseInt(tblEl.getAttribute('colCnt') || '0', 10);
-  const widths = colCnt > 0 ? new Array(colCnt).fill(0) : [];
-
-  // Pass 1: collect exact widths from all colSpan=1 cells using cellAddr.colAddr
-  for (const trEl of trs) {
-    for (let tc = trEl.firstChild; tc; tc = tc.nextSibling) {
-      if (tc.nodeType !== 1 || tc.localName !== 'tc') continue;
-      const spanEl = firstChild(tc, 'cellSpan');
-      const cs = spanEl ? parseInt(spanEl.getAttribute('colSpan') || '1', 10) : 1;
-      if (cs !== 1) continue;
-      const addrEl = firstChild(tc, 'cellAddr');
-      const szEl = firstChild(tc, 'cellSz');
-      if (addrEl && szEl) {
-        const colIdx = parseInt(addrEl.getAttribute('colAddr') || '0', 10);
-        const w = parseInt(szEl.getAttribute('width') || '0', 10);
-        if (w > 0) widths[colIdx] = w;
-      }
-    }
-  }
-
-  // Pass 2: fallback for any column still 0
-  if (widths.some((w) => !w) && trs.length) {
-    const firstTcs = directChildren(trs[0], 'tc');
-    let idx = 0;
-    for (const tc of firstTcs) {
-      const spanEl = firstChild(tc, 'cellSpan');
-      const cs = spanEl ? parseInt(spanEl.getAttribute('colSpan') || '1', 10) : 1;
-      const szEl = firstChild(tc, 'cellSz');
-      const w = szEl ? parseInt(szEl.getAttribute('width') || '10000', 10) : 10000;
-      for (let k = 0; k < cs; k++) {
-        if (!widths[idx]) widths[idx] = Math.round(w / cs);
-        idx++;
-      }
-    }
-  }
-  return widths;
-}
-
-function renderTableElement(tblEl, styles, imgMap, ctx) {
-  const table = document.createElement('table');
-  table.className = 'hwpx-tbl';
-  table.dataset.repeatHeader = tblEl.getAttribute('repeatHeader') || '0';
-
-  const trs = directChildren(tblEl, 'tr');
-  const colWidths = computeTableColWidths(tblEl, trs);
-  const totalW = colWidths.reduce((a, b) => a + (b || 0), 0);
-  if (totalW > 0) {
-    const cg = document.createElement('colgroup');
-    colWidths.forEach((w) => {
-      const col = document.createElement('col');
-      col.style.width = (((w || 1000) / totalW) * 100).toFixed(2) + '%';
-      cg.appendChild(col);
-    });
-    table.appendChild(cg);
-  }
-
-  const tbody = document.createElement('tbody');
-  for (const trEl of trs) {
-    const tr = document.createElement('tr');
-    for (let tcEl = trEl.firstChild; tcEl; tcEl = tcEl.nextSibling) {
-      if (tcEl.nodeType !== 1 || tcEl.localName !== 'tc') continue;
-      const td = document.createElement('td');
-      const spanEl = firstChild(tcEl, 'cellSpan');
-      if (spanEl) {
-        const cs = parseInt(spanEl.getAttribute('colSpan') || '1', 10);
-        const rs = parseInt(spanEl.getAttribute('rowSpan') || '1', 10);
-        if (cs > 1) td.colSpan = cs;
-        if (rs > 1) td.rowSpan = rs;
-      }
-      const bfid = tcEl.getAttribute('borderFillIDRef');
-      const bf = styles.bfMap[bfid];
-      if (bf) {
-        td.style.borderLeft = bf.left;
-        td.style.borderRight = bf.right;
-        td.style.borderTop = bf.top;
-        td.style.borderBottom = bf.bottom;
-        if (bf.bg !== 'transparent') td.style.background = bf.bg;
-      } else {
-        td.style.border = '0.75px solid #334155';
-      }
-
-      // Cell margin (HWPUNIT -> px, clamped for crispness)
-      const cm = firstChild(tcEl, 'cellMargin');
-      if (cm) {
-        const pL = Math.max(2, Math.min(10, Math.round(parseInt(cm.getAttribute('left') || '141', 10) * HWPUNIT_TO_PX)));
-        const pR = Math.max(2, Math.min(10, Math.round(parseInt(cm.getAttribute('right') || '141', 10) * HWPUNIT_TO_PX)));
-        const pT = Math.max(1, Math.min(8, Math.round(parseInt(cm.getAttribute('top') || '141', 10) * HWPUNIT_TO_PX)));
-        const pB = Math.max(1, Math.min(8, Math.round(parseInt(cm.getAttribute('bottom') || '141', 10) * HWPUNIT_TO_PX)));
-        td.style.padding = `${pT}px ${pR}px ${pB}px ${pL}px`;
-      } else {
-        td.style.padding = '3px 5px';
-      }
-
-      const subList = firstChild(tcEl, 'subList');
-      if (subList) {
-        for (let pEl = subList.firstChild; pEl; pEl = pEl.nextSibling) {
-          if (pEl.nodeType !== 1 || pEl.localName !== 'p') continue;
-          const rendered = renderParagraphElement(pEl, styles, imgMap, true, ctx);
-          if (rendered) td.appendChild(rendered);
-        }
-      }
-      tr.appendChild(td);
-    }
-    tbody.appendChild(tr);
-  }
-  table.appendChild(tbody);
-  return table;
-}
-
-function extractSubListPlainText(containerEl) {
-  const subList = firstChild(containerEl, 'subList');
-  if (!subList) return '';
-  const lines = [];
-  for (let pEl = subList.firstChild; pEl; pEl = pEl.nextSibling) {
-    if (pEl.nodeType !== 1 || pEl.localName !== 'p') continue;
-    let line = '';
-    for (let runEl = pEl.firstChild; runEl; runEl = runEl.nextSibling) {
-      if (runEl.nodeType !== 1 || runEl.localName !== 'run') continue;
-      for (let t = runEl.firstChild; t; t = t.nextSibling) {
-        if (t.nodeType === 1 && t.localName === 't') line += t.textContent || '';
-      }
-    }
-    if (line.trim()) lines.push(line.trim());
-  }
-  return lines.join(' ');
-}
-
-function renderParagraphElement(pEl, styles, imgMap, inTable, ctx) {
-  const ppid = pEl.getAttribute('paraPrIDRef');
-  const ps = styles.paraMap[ppid] || {
-    align: 'LEFT', intentPx: 0, leftPx: 0, rightPx: 0, prevPx: 0, nextPx: 0, lsType: 'PERCENT', lsVal: 160
+// ---------- PARAGRAPH CHAR COLLECTION ----------
+function collectParagraph(pEl, styles, ctrlsOut) {
+  const chars = [];
+  const blocks = [];
+  const ctrls = ctrlsOut || [];
+  const runs = directChildren(pEl, 'run');
+  const pushChars = (text, cs) => {
+    for (const ch of text) chars.push({ ch: SYM_MAP[ch] || ch, cs });
   };
-
-  const wrapper = document.createElement('div');
-  let hasContent = false;
-  let inlineP = null;
-
-  const ensureInlineP = () => {
-    if (!inlineP) {
-      inlineP = document.createElement('div');
-      inlineP.className = 'hwpx-p';
-      if (ps.align === 'CENTER') inlineP.style.textAlign = 'center';
-      else if (ps.align === 'RIGHT') inlineP.style.textAlign = 'right';
-      else if (ps.align === 'JUSTIFY') inlineP.style.textAlign = 'justify';
-
-      // Hanging indent (내어쓰기) & left/right/prev/next margins
-      let padLeft = ps.leftPx || 0;
-      if (ps.intentPx < 0) {
-        padLeft += Math.abs(ps.intentPx);
-        inlineP.style.textIndent = `${ps.intentPx.toFixed(1)}px`;
-      } else if (ps.intentPx > 0) {
-        inlineP.style.textIndent = `${ps.intentPx.toFixed(1)}px`;
-      }
-      if (padLeft > 0.5) inlineP.style.paddingLeft = `${padLeft.toFixed(1)}px`;
-      if (ps.rightPx > 0.5) inlineP.style.paddingRight = `${ps.rightPx.toFixed(1)}px`;
-      if (!inTable && ps.prevPx > 0.5) inlineP.style.marginTop = `${ps.prevPx.toFixed(1)}px`;
-      if (!inTable && ps.nextPx > 0.5) inlineP.style.marginBottom = `${ps.nextPx.toFixed(1)}px`;
-      if (inTable) inlineP.style.marginBottom = '1px';
-
-      // Accurate line-height (PERCENT or FIXED)
-      if (ps.lsType === 'FIXED' && ps.lsVal > 0) {
-        inlineP.style.lineHeight = `${(ps.lsVal * HWPUNIT_TO_PX).toFixed(1)}px`;
-      } else {
-        const lh = Math.max(1.12, Math.min(2.35, (ps.lsVal || 160) / 100));
-        inlineP.style.lineHeight = lh.toFixed(2);
-      }
-      wrapper.appendChild(inlineP);
-    }
-    return inlineP;
-  };
-
-  for (let runEl = pEl.firstChild; runEl; runEl = runEl.nextSibling) {
-    if (runEl.nodeType !== 1 || runEl.localName !== 'run') continue;
-
-    for (let ch = runEl.firstChild; ch; ch = ch.nextSibling) {
+  for (const run of runs) {
+    const cs = styles.charMap[run.getAttribute('charPrIDRef')] || styles.defaultChar;
+    for (let ch = run.firstChild; ch; ch = ch.nextSibling) {
       if (ch.nodeType !== 1) continue;
       const ln = ch.localName;
-
-      if (ln === 'tbl') {
-        inlineP = null;
-        wrapper.appendChild(renderTableElement(ch, styles, imgMap, ctx));
-        hasContent = true;
-      } else if (ln === 'pic') {
-        const img = renderPicElement(ch, imgMap);
-        if (img) {
-          wrapper.appendChild(img);
-          hasContent = true;
-        }
-      } else if (ln === 'rect' || ln === 'ellipse' || ln === 'polygon' || ln === 'container') {
-        const tb = renderTextboxElement(ch, styles, imgMap, ctx);
-        if (tb) {
-          inlineP = null;
-          wrapper.appendChild(tb);
-          hasContent = true;
-        }
-      } else if (ln === 'ctrl') {
-        for (let cSub = ch.firstChild; cSub; cSub = cSub.nextSibling) {
-          if (cSub.nodeType !== 1) continue;
-          if (cSub.localName === 'header') {
-            const hTxt = extractSubListPlainText(cSub);
-            if (hTxt) ctx.headerText = hTxt;
-          } else if (cSub.localName === 'footer') {
-            const fTxt = extractSubListPlainText(cSub);
-            if (fTxt) ctx.footerText = fTxt;
-          } else if (cSub.localName === 'footNote') {
-            const fnTxt = extractSubListPlainText(cSub);
-            if (fnTxt) {
-              ctx.fnSeq++;
-              const mark = document.createElement('span');
-              mark.className = 'hwpx-fn-mark';
-              mark.textContent = `${ctx.fnSeq})`;
-              ensureInlineP().appendChild(mark);
-              ctx.pendingFootnotes.push(`${ctx.fnSeq}) ${fnTxt}`);
-              hasContent = true;
+      if (ln === 't') {
+        if (ch.text) pushChars(ch.text, cs);
+        for (let sub = ch.firstChild; sub; sub = sub.nextSibling) {
+          if (sub.nodeType === 3) { if (sub.nodeValue) pushChars(sub.nodeValue, cs); }
+          else if (sub.nodeType === 1) {
+            const sl = sub.localName;
+            if (sl === 'lineBreak') chars.push({ ch: '\n', cs });
+            else if (sl === 'tab') {
+              const tw = parseFloat(sub.getAttribute('width') || '0') || 0;
+              const ld = parseInt(sub.getAttribute('leader') || '0', 10) || 0;
+              chars.push({ ch: '\t', cs, tabW: tw, leader: ld });
             }
+            else if (sl === 'fwSpace' || sl === 'nbSpace') chars.push({ ch: '\u00A0', cs });
           }
         }
+      } else if (ln === 'tab') chars.push({ ch: '\t', cs });
+      else if (ln === 'lineBreak') chars.push({ ch: '\n', cs });
+      else if (ln === 'fwSpace' || ln === 'nbSpace') chars.push({ ch: '\u00A0', cs });
+      else if (ln === 'tbl') blocks.push({ kind: 'tbl', el: ch });
+      else if (ln === 'pic') blocks.push({ kind: 'pic', el: ch });
+      else if (SHAPE_TAGS.has(ln)) blocks.push({ kind: 'shape', el: ch });
+      else if (ln === 'ctrl') {
+        let hasColPr = false;
+        for (const c of ch.children) {
+          ctrls.push(c);
+          if (c.localName === 'colPr') hasColPr = true;
+        }
+        // 한글 내부 문자표에서 단 정의(colPr) 컨트롤은 textpos 상 8자를 차지함
+        if (hasColPr) { for (let k = 0; k < 8; k++) chars.push({ ch: '\u200B', cs }); }
       }
     }
-
-    if (firstChild(runEl, 't')) {
-      const targetP = ensureInlineP();
-      if (renderRunContent(runEl, styles, targetP)) hasContent = true;
-    }
   }
-
-  // Handle DISTRIBUTE alignment (e.g. author bar)
-  if (inlineP && ps.align === 'DISTRIBUTE') {
-    const fullTxt = inlineP.textContent.trim();
-    const parts = fullTxt.split(/\s+/);
-    if (parts.length >= 2) {
-      inlineP.classList.add('dist');
-      inlineP.innerHTML = '';
-      parts.forEach((tok) => {
-        const s = document.createElement('span');
-        s.textContent = tok;
-        s.style.fontSize = '10pt';
-        inlineP.appendChild(s);
-      });
-    }
-  }
-
-  return hasContent ? wrapper : null;
+  return { chars, blocks, ctrls };
 }
 
-function extractSectionPageConfig(sDoc) {
-  const defCfg = { wPx: 794, hPx: 1123, padT: 56, padR: 66, padB: 56, padL: 66 };
-  const pagePr = findShallow(sDoc.documentElement, 'pagePr', 5);
-  if (!pagePr) return defCfg;
-  let wHu = parseInt(pagePr.getAttribute('width') || '59528', 10);
-  let hHu = parseInt(pagePr.getAttribute('height') || '84186', 10);
-  const isLand = (pagePr.getAttribute('landscape') || '').toUpperCase() === 'NARROWLY';
-  if (isLand && wHu < hHu) [wHu, hHu] = [hHu, wHu];
-
-  const m = firstChild(pagePr, 'margin');
-  const padL = m ? Math.round(parseInt(m.getAttribute('left') || '5102', 10) * HWPUNIT_TO_PX) : 66;
-  const padR = m ? Math.round(parseInt(m.getAttribute('right') || '5102', 10) * HWPUNIT_TO_PX) : 66;
-  const padT = m ? Math.round((parseInt(m.getAttribute('top') || '3600', 10) + parseInt(m.getAttribute('header') || '0', 10) * 0.4) * HWPUNIT_TO_PX) : 56;
-  const padB = m ? Math.round((parseInt(m.getAttribute('bottom') || '3600', 10) + parseInt(m.getAttribute('footer') || '0', 10) * 0.4) * HWPUNIT_TO_PX) : 56;
-
-  return {
-    wPx: Math.round(wHu * HWPUNIT_TO_PX),
-    hPx: Math.round(hHu * HWPUNIT_TO_PX),
-    padT: Math.max(24, padT),
-    padR: Math.max(24, padR),
-    padB: Math.max(24, padB),
-    padL: Math.max(24, padL)
-  };
+function getLines(pEl) {
+  return directChildren(firstChild(pEl, 'linesegarray'), 'lineseg');
 }
 
+function indentExtraPx(pp, si) {
+  if (!pp) return 0;
+  if (si === 0 && pp.intent > 0) return hu(pp.intent);
+  if (si > 0 && pp.intent < 0) return hu(-pp.intent);
+  return 0;
+}
+
+// ---------- IMAGES ----------
 function getMimeFromFilename(name) {
   const ext = name.split('.').pop().toLowerCase();
   if (ext === 'png') return 'image/png';
@@ -885,6 +762,910 @@ function getMimeFromFilename(name) {
   return 'image/jpeg';
 }
 
+function createImageLoader(zip) {
+  const nameMap = {};
+  Object.keys(zip.files).forEach((k) => {
+    if (/^BinData\//i.test(k) && !zip.files[k].dir) {
+      const base = k.split('/').pop().replace(/\.[^.]+$/, '').toLowerCase();
+      nameMap[base] = k;
+    }
+  });
+  const urls = {};
+  async function ensureRefs(refs) {
+    for (const ref of refs) {
+      if (!ref || urls[ref]) continue;
+      const key = nameMap[String(ref).toLowerCase()];
+      if (!key) continue;
+      const u8 = await zip.files[key].async('uint8array');
+      const blob = new Blob([u8], { type: getMimeFromFilename(key) });
+      const url = URL.createObjectURL(blob);
+      activeObjectUrls.push(url);
+      urls[ref] = url;
+    }
+  }
+  return { urls, ensureRefs };
+}
+
+// ---------- PAGE STATE ----------
+let docState = null; // current open document state
+
+function extractSectionConfig(sDoc) {
+  const cfg = {
+    wHu: 59528, hHu: 84186,
+    mL: 5669, mR: 5669, mT: 4251, mB: 4251, gutter: 0, hdr: 2834, ftr: 2834,
+    colCount: 1
+  };
+  const pagePr = findShallow(sDoc.documentElement, 'pagePr', 5);
+  if (pagePr) {
+    let w = numAttr(pagePr, 'width', 59528), h = numAttr(pagePr, 'height', 84186);
+    const land = (pagePr.getAttribute('landscape') || '').toUpperCase();
+    if (land === 'NARROWLY' && w < h) { const t = w; w = h; h = t; }
+    cfg.wHu = w; cfg.hHu = h;
+    const m = firstChild(pagePr, 'margin');
+    if (m) {
+      cfg.mL = numAttr(m, 'left', 5669); cfg.mR = numAttr(m, 'right', 5669);
+      cfg.mT = numAttr(m, 'top', 4251); cfg.mB = numAttr(m, 'bottom', 4251);
+      cfg.gutter = numAttr(m, 'gutter', 0);
+      cfg.hdr = numAttr(m, 'header', 2834); cfg.ftr = numAttr(m, 'footer', 2834);
+    }
+  }
+  const colPr = findShallow(sDoc.documentElement, 'colPr', 6);
+  if (colPr) cfg.colCount = Math.max(1, numAttr(colPr, 'colCount', 1));
+  cfg.wPx = hu(cfg.wHu); cfg.hPx = hu(cfg.hHu);
+  cfg.bodyX = hu(cfg.mL + cfg.gutter);
+  cfg.bodyY = hu(cfg.mT + cfg.hdr);
+  cfg.bodyW = hu(cfg.wHu - cfg.mL - cfg.mR - cfg.gutter);
+  // 본문 영역 높이(한글 조판 좌표계, HWPUNIT): 위/아래 여백 + 머리말/꼬리말 영역 제외
+  cfg.capHu = Math.max(1000, cfg.hHu - (cfg.mT + cfg.hdr) - (cfg.mB + cfg.ftr));
+  return cfg;
+}
+
+// ---------- TABLE RENDERING ----------
+function buildTableBlock(tblEl, styles, ctx, rowSel) {
+  const szEl = firstChild(tblEl, 'sz');
+  const szW = szEl ? numAttr(szEl, 'width', 10000) : 10000;
+  const szH = szEl ? numAttr(szEl, 'height', 0) : 0;
+  const inM = firstChild(tblEl, 'inMargin');
+  const inMargin = {
+    l: inM ? numAttr(inM, 'left', 0) : 0, r: inM ? numAttr(inM, 'right', 0) : 0,
+    t: inM ? numAttr(inM, 'top', 0) : 0, b: inM ? numAttr(inM, 'bottom', 0) : 0
+  };
+  const outM = firstChild(tblEl, 'outMargin');
+  const outMargin = {
+    l: outM ? numAttr(outM, 'left', 0) : 0, r: outM ? numAttr(outM, 'right', 0) : 0,
+    t: outM ? numAttr(outM, 'top', 0) : 0, b: outM ? numAttr(outM, 'bottom', 0) : 0
+  };
+  const trs = directChildren(tblEl, 'tr');
+  const rowCnt = Math.max(numAttr(tblEl, 'rowCnt', trs.length), trs.length);
+  let colCnt = numAttr(tblEl, 'colCnt', 0);
+
+  // parse cells
+  const cells = [];
+  trs.forEach((tr, ri) => {
+    directChildren(tr, 'tc').forEach((tc) => {
+      const addr = firstChild(tc, 'cellAddr');
+      const span = firstChild(tc, 'cellSpan');
+      const csz = firstChild(tc, 'cellSz');
+      const cm = firstChild(tc, 'cellMargin');
+      const col = addr ? numAttr(addr, 'colAddr', 0) : 0;
+      const row = addr ? numAttr(addr, 'rowAddr', ri) : ri;
+      const cs = span ? numAttr(span, 'colSpan', 1) : 1;
+      const rs = span ? numAttr(span, 'rowSpan', 1) : 1;
+      const w = csz ? numAttr(csz, 'width', 0) : 0;
+      const h = csz ? numAttr(csz, 'height', 0) : 0;
+      const hasMargin = tc.getAttribute('hasMargin') === '1';
+      const pad = hasMargin && cm ? {
+        l: numAttr(cm, 'left', 0), r: numAttr(cm, 'right', 0), t: numAttr(cm, 'top', 0), b: numAttr(cm, 'bottom', 0)
+      } : inMargin;
+      const subList = firstChild(tc, 'subList');
+      const vertAlign = subList ? (subList.getAttribute('vertAlign') || 'TOP').toUpperCase() : 'TOP';
+      cells.push({ tc, col, row, cs, rs, w, h, pad, vertAlign, bfId: tc.getAttribute('borderFillIDRef'), subList });
+      if (col + cs > colCnt) colCnt = col + cs;
+    });
+  });
+  if (colCnt <= 0) colCnt = 1;
+
+  // column widths
+  const colW = new Array(colCnt).fill(0);
+  cells.forEach((c) => { if (c.cs === 1 && c.w > 0) colW[c.col] = c.w; });
+  let known = 0, unknown = 0;
+  colW.forEach((w) => { if (w > 0) known += w; else unknown++; });
+  if (unknown > 0) {
+    const avg = known > 0 && (szW - known) > 0 ? (szW - known) / unknown : (szW / colCnt);
+    for (let i = 0; i < colCnt; i++) if (!colW[i]) colW[i] = avg;
+  }
+  let csum = colW.reduce((a, b) => a + b, 0);
+  if (csum > 0) { for (let i = 0; i < colCnt; i++) colW[i] = colW[i] * szW / csum; }
+
+  // row heights
+  const rowH = new Array(rowCnt).fill(0);
+  cells.forEach((c) => { if (c.rs === 1) rowH[c.row] = Math.max(rowH[c.row], c.h); });
+  cells.forEach((c) => {
+    if (c.rs > 1) {
+      let cur = 0;
+      for (let r = c.row; r < c.row + c.rs && r < rowCnt; r++) cur += rowH[r];
+      if (cur < c.h) {
+        const last = Math.min(rowCnt - 1, c.row + c.rs - 1);
+        rowH[last] += (c.h - cur);
+      }
+    }
+  });
+  const realRowCnt = Math.max(rowCnt, cells.reduce((m, c) => Math.max(m, c.row + c.rs), 0));
+  while (rowH.length < realRowCnt) rowH.push(0);
+  const fixedRows = trs.length;
+  let rsum = rowH.reduce((a, b) => a + b, 0);
+  if (szH > 0 && rsum > 0 && Math.abs(rsum - szH) / szH < 0.25) {
+    const k = szH / rsum;
+    for (let i = 0; i < rowH.length; i++) rowH[i] *= k;
+  } else if (rsum === 0) {
+    for (let i = 0; i < rowH.length; i++) rowH[i] = 1000;
+  }
+
+  const wPx = hu(szW);
+  const wrap = el('div', 'tbl-wrap');
+  wrap.style.width = wPx.toFixed(2) + 'px';
+  const table = el('table', 'hwpx-tbl');
+  table.style.width = wPx.toFixed(2) + 'px';
+  const cg = document.createElement('colgroup');
+  colW.forEach((w) => { const c = document.createElement('col'); c.style.width = hu(w).toFixed(2) + 'px'; cg.appendChild(c); });
+  table.appendChild(cg);
+  const tbody = document.createElement('tbody');
+
+  const rowOffset = [0];
+  for (let r = 0; r < rowH.length; r++) rowOffset.push(rowOffset[r] + rowH[r]);
+  const colOffset = [0];
+  for (let c = 0; c < colW.length; c++) colOffset.push(colOffset[c] + colW[c]);
+
+  // group cells by row
+  const byRow = new Map();
+  cells.forEach((c) => { if (!byRow.has(c.row)) byRow.set(c.row, []); byRow.get(c.row).push(c); });
+  const rowList = (rowSel && rowSel.length) ? rowSel.filter((r) => r >= 0 && r < rowH.length) : rowH.map((_, i) => i);
+  const rowSet = new Set(rowList);
+  for (const r of rowList) {
+    const trEl = document.createElement('tr');
+    trEl.style.height = hu(rowH[r]).toFixed(2) + 'px';
+    const rowCells = (byRow.get(r) || []).slice().sort((a, b) => a.col - b.col);
+    for (const c of rowCells) {
+      const td = document.createElement('td');
+      if (c.cs > 1) td.colSpan = c.cs;
+      let rsEff = c.rs;
+      if (c.rs > 1 && rowSel && rowSel.length) {
+        // 분할 렌더링 시 선택된 연속 행만큼만 rowSpan 유지
+        let cnt = 0;
+        for (let k = 0; k < c.rs; k++) { if (rowSet.has(r + k)) cnt++; else break; }
+        rsEff = Math.max(1, cnt);
+      }
+      if (rsEff > 1) td.rowSpan = rsEff;
+      const bf = styles.bfMap[c.bfId];
+      if (bf) {
+        for (const sd of ['left', 'right', 'top', 'bottom']) {
+          const s = bf.sides[sd];
+          td.style['border' + sd[0].toUpperCase() + sd.slice(1)] = s ? `${s.width.toFixed(2)}px ${s.style} ${s.color}` : 'none';
+        }
+        if (bf.bg) td.style.background = bf.bg;
+      }
+      td.style.height = hu(c.h || rowH[r]).toFixed(2) + 'px';
+      td.style.padding = '0';
+      td.style.verticalAlign = 'top';
+
+      // inner content
+      const inner = el('div', 'cell-in');
+      inner.dataset.va = c.vertAlign;
+      const cellWpx = hu(c.w || (colOffset[c.col + c.cs] - colOffset[c.col]));
+      const innerW = cellWpx - hu(c.pad.l) - hu(c.pad.r);
+      inner.style.left = hu(c.pad.l).toFixed(2) + 'px';
+      inner.style.top = hu(c.pad.t).toFixed(2) + 'px';
+      inner.style.width = Math.max(0, innerW).toFixed(2) + 'px';
+
+      // render sub paragraphs into inner (relative origin 0,0)
+      let contentH = 0;
+      const innerCtx = Object.assign({}, ctx, { inCell: true, depth: (ctx.depth || 0) + 1 });
+      if (c.subList && (innerCtx.depth || 0) < 6) {
+        const subPs = directChildren(c.subList, 'p');
+        for (const sp of subPs) {
+          const res = renderParagraphInto(sp, inner, 0, 0, styles, innerCtx, { noBreak: true });
+          if (res && res.height > contentH) contentH = res.height;
+        }
+      }
+      // vertical align
+      const cellHpx = hu(c.h || rowH[r]);
+      let usedH = hu(c.pad.t) + hu(c.pad.b) + contentH;
+      const innerH = cellHpx - hu(c.pad.t) - hu(c.pad.b);
+      if (c.vertAlign === 'CENTER') {
+        if (contentH < innerH) inner.style.top = (hu(c.pad.t) + (innerH - contentH) / 2).toFixed(2) + 'px';
+      } else if (c.vertAlign === 'BOTTOM') {
+        if (contentH < innerH) inner.style.top = (hu(c.pad.t) + (innerH - contentH)).toFixed(2) + 'px';
+      }
+      inner.style.height = Math.max(contentH, 0).toFixed(2) + 'px';
+      if (inner.childNodes.length) td.appendChild(inner);
+      trEl.appendChild(td);
+    }
+    tbody.appendChild(trEl);
+  }
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  const selHhu = rowList.reduce((a, r) => a + rowH[r], 0);
+  return { wrap, wPx, hPx: (rowSel && rowSel.length) ? hu(selHhu) : hu(szH), outL: hu(outMargin.l), outR: hu(outMargin.r), outT: hu(outMargin.t), outB: hu(outMargin.b), outTraw: outMargin.t, outBraw: outMargin.b, szW, szH, tblEl, rowH, rowCnt: rowH.length, selHhu };
+}
+
+// ---------- PICTURE ----------
+function buildPicBlock(picEl, styles, ctx) {
+  const cur = firstChild(picEl, 'curSz') || firstChild(picEl, 'sz') || firstChild(picEl, 'orgSz');
+  let wHu = cur ? numAttr(cur, 'width', 0) : 0;
+  let hHu = cur ? numAttr(cur, 'height', 0) : 0;
+  if (!(wHu > 0 && hHu > 0)) {
+    const szE = firstChild(picEl, 'sz');
+    if (szE) { wHu = numAttr(szE, 'width', 0); hHu = numAttr(szE, 'height', 0); }
+  }
+  // find hc:img child (localName 'img')
+  let imgEl = null;
+  for (let ch = picEl.firstChild; ch; ch = ch.nextSibling) {
+    if (ch.nodeType === 1 && ch.localName === 'img') { imgEl = ch; break; }
+  }
+  const ref = imgEl ? imgEl.getAttribute('binaryItemIDRef') : null;
+  if (!ref || !ctx.images.urls[ref]) return null;
+
+  const wPx = hu(wHu), hPx = hu(hHu);
+  const box = el('div', 'pic-box');
+  box.style.width = wPx.toFixed(2) + 'px';
+  box.style.height = hPx.toFixed(2) + 'px';
+  const img = document.createElement('img');
+  img.src = ctx.images.urls[ref];
+  img.alt = '';
+  img.draggable = false;
+
+  // crop (imgClip vs imgDim)
+  const clip = firstChild(picEl, 'imgClip');
+  const dim = firstChild(picEl, 'imgDim');
+  let cropped = false;
+  if (clip && dim) {
+    const cl = numAttr(clip, 'left', 0), cr = numAttr(clip, 'right', 0), ct = numAttr(clip, 'top', 0), cb = numAttr(clip, 'bottom', 0);
+    const dw = numAttr(dim, 'dimwidth', 0), dh = numAttr(dim, 'dimheight', 0);
+    if (dw > 0 && dh > 0 && cr > cl && cb > ct && (cl > 0 || ct > 0 || cr < dw - 0.5 || cb < dh - 0.5)) {
+      const vw = cr - cl, vh = cb - ct;
+      const scaleX = wPx / vw, scaleY = hPx / vh;
+      img.style.width = (dw * scaleX).toFixed(2) + 'px';
+      img.style.height = (dh * scaleY).toFixed(2) + 'px';
+      img.style.position = 'absolute';
+      img.style.left = (-cl * scaleX).toFixed(2) + 'px';
+      img.style.top = (-ct * scaleY).toFixed(2) + 'px';
+      cropped = true;
+    }
+  }
+  if (!cropped) {
+    img.style.width = wPx.toFixed(2) + 'px';
+    img.style.height = hPx.toFixed(2) + 'px';
+  }
+  box.appendChild(img);
+
+  const pos = firstChild(picEl, 'pos');
+  const outM = firstChild(picEl, 'outMargin');
+  const outL = outM ? hu(numAttr(outM, 'left', 0)) : 0;
+  const outT = outM ? hu(numAttr(outM, 'top', 0)) : 0;
+  return {
+    wrap: box, wPx, hPx, outL, outT,
+    outR: outM ? hu(numAttr(outM, 'right', 0)) : 0,
+    outB: outM ? hu(numAttr(outM, 'bottom', 0)) : 0,
+    treatAsChar: pos ? (pos.getAttribute('treatAsChar') !== '0') : true,
+    pos
+  };
+}
+
+// ---------- SHAPE (container / rect / ellipse / line) ----------
+function buildShapeBlock(shapeEl, styles, ctx) {
+  const ln = shapeEl.localName;
+  const cur = firstChild(shapeEl, 'curSz') || firstChild(shapeEl, 'sz') || firstChild(shapeEl, 'orgSz');
+  const wHu = cur ? numAttr(cur, 'width', 0) : 0;
+  const hHu = cur ? numAttr(cur, 'height', 0) : 0;
+  const wPx = hu(wHu), hPx = hu(hHu);
+  const pos = firstChild(shapeEl, 'pos');
+  const outM = firstChild(shapeEl, 'outMargin');
+  const outL = outM ? hu(numAttr(outM, 'left', 0)) : 0;
+  const outT = outM ? hu(numAttr(outM, 'top', 0)) : 0;
+
+  const wrap = el('div', 'shape-box');
+  wrap.style.width = wPx.toFixed(2) + 'px';
+  wrap.style.height = hPx.toFixed(2) + 'px';
+
+  if (ln === 'container') {
+    // group container: render background picture child stretched to container box
+    const kids = [];
+    for (let ch = shapeEl.firstChild; ch; ch = ch.nextSibling) {
+      if (ch.nodeType === 1 && (ch.localName === 'pic' || SHAPE_TAGS.has(ch.localName))) kids.push(ch);
+    }
+    // 1) picture child whose scaled size matches container -> background
+    let bgDrawn = false;
+    for (const k of kids) {
+      if (k.localName !== 'pic') continue;
+      const curK = firstChild(k, 'curSz');
+      const ri = firstChild(k, 'renderingInfo');
+      let kx = 1, ky = 1;
+      if (ri) {
+        const scas = directChildren(ri, 'scaMatrix');
+        if (scas.length >= 2) { kx = numAttr(scas[scas.length - 1], 'e1', 1); ky = numAttr(scas[scas.length - 1], 'e5', 1); }
+      }
+      const kw = curK ? numAttr(curK, 'width', 0) * kx : 0;
+      const kh = curK ? numAttr(curK, 'height', 0) * ky : 0;
+      if (!bgDrawn && kw > wHu * 0.9 && kh > hHu * 0.9) {
+        const pb = buildPicBlockDirect(k, styles, ctx, wPx, hPx);
+        if (pb) { pb.style.position = 'absolute'; pb.style.left = '0'; pb.style.top = '0'; wrap.appendChild(pb); bgDrawn = true; }
+      }
+    }
+    // 2) children with drawText: stack inside container using their own line metrics
+    const textKids = kids.filter((k) => k.localName !== 'pic' && firstChild(k, 'drawText'));
+    // sort by offset.y descending (Hancom stores y inverted)
+    textKids.sort((a, b) => {
+      const oa = firstChild(a, 'offset'), ob = firstChild(b, 'offset');
+      return numAttr(ob, 'y', 0) - numAttr(oa, 'y', 0);
+    });
+    let cursorY = hPx * 0.02;
+    const insetX = wPx * 0.03;
+    for (const k of textKids) {
+      const dt = firstChild(k, 'drawText');
+      const tm = firstChild(dt, 'textMargin');
+      const tmL = tm ? hu(numAttr(tm, 'left', 0)) : 0;
+      const tmT = tm ? hu(numAttr(tm, 'top', 0)) : 0;
+      const tmB = tm ? hu(numAttr(tm, 'bottom', 0)) : 0;
+      const sub = firstChild(dt, 'subList');
+      if (!sub) continue;
+      const block = el('div', 'shape-box');
+      block.style.left = (insetX + tmL).toFixed(2) + 'px';
+      block.style.top = (cursorY + tmT).toFixed(2) + 'px';
+      block.style.width = Math.max(0, wPx - 2 * (insetX + tmL)).toFixed(2) + 'px';
+      let contentH = 0;
+      const subPs = directChildren(sub, 'p');
+      for (const sp of subPs) {
+        const res = renderParagraphInto(sp, block, 0, 0, styles, Object.assign({}, ctx, { inCell: true }), { noBreak: true });
+        if (res && res.height > contentH) contentH = res.height;
+      }
+      block.style.height = contentH.toFixed(2) + 'px';
+      if (block.childNodes.length) wrap.appendChild(block);
+      cursorY += tmT + contentH + tmB + hPx * 0.015;
+    }
+    return { wrap, wPx, hPx, outL, outT, outR: 0, outB: 0, treatAsChar: pos ? (pos.getAttribute('treatAsChar') !== '0') : true, pos };
+  }
+
+  // simple shapes: rect / ellipse
+  const lsh = firstChild(shapeEl, 'lineShape');
+  if (lsh) {
+    const w = numAttr(lsh, 'width', 0) / 100 * PT2PX; // lineShape width is in 1/100 mm -> approx px
+    const styleName = (lsh.getAttribute('style') || 'SOLID').toUpperCase();
+    const color = lsh.getAttribute('color') || '#000000';
+    if (styleName !== 'NONE' && w > 0) {
+      const st = styleName.includes('DASH') ? 'dashed' : styleName.includes('DOT') ? 'dotted' : 'solid';
+      wrap.style.border = `${Math.max(0.6, w).toFixed(2)}px ${st} ${color}`;
+    }
+  }
+  if (ln === 'ellipse') wrap.style.borderRadius = '50%';
+  // fill / brush (winBrush or gradation directly under shape)
+  let fillCss = null;
+  for (let ch = shapeEl.firstChild; ch; ch = ch.nextSibling) {
+    if (ch.nodeType !== 1) continue;
+    if (ch.localName === 'winBrush') {
+      const fc = ch.getAttribute('faceColor');
+      if (fc && fc.toLowerCase() !== 'none') fillCss = fc;
+    } else if (ch.localName === 'gradation') {
+      const colors = [];
+      for (let c = ch.firstChild; c; c = c.nextSibling) if (c.nodeType === 1 && c.localName === 'color') colors.push(c.getAttribute('value') || '#fff');
+      if (colors.length >= 2) fillCss = (ch.getAttribute('type') || '').toUpperCase() === 'RADIAL'
+        ? `radial-gradient(circle at ${numAttr(ch, 'centerX', 50)}% ${numAttr(ch, 'centerY', 50)}%, ${colors.join(', ')})`
+        : `linear-gradient(${numAttr(ch, 'angle', 0)}deg, ${colors.join(', ')})`;
+    }
+  }
+  if (fillCss) wrap.style.background = fillCss;
+
+  // drawText
+  const dt = firstChild(shapeEl, 'drawText');
+  if (dt) {
+    const tm = firstChild(dt, 'textMargin');
+    const tmL = tm ? hu(numAttr(tm, 'left', 0)) : 0;
+    const tmT = tm ? hu(numAttr(tm, 'top', 0)) : 0;
+    const tmB = tm ? hu(numAttr(tm, 'bottom', 0)) : 0;
+    const tmR = tm ? hu(numAttr(tm, 'right', 0)) : 0;
+    const sub = firstChild(dt, 'subList');
+    if (sub) {
+      let contentH = 0;
+      const innerBox = el('div', 'shape-box');
+      innerBox.style.left = tmL.toFixed(2) + 'px';
+      innerBox.style.top = tmT.toFixed(2) + 'px';
+      innerBox.style.width = Math.max(0, wPx - tmL - tmR).toFixed(2) + 'px';
+      for (const sp of directChildren(sub, 'p')) {
+        const res = renderParagraphInto(sp, innerBox, 0, 0, styles, Object.assign({}, ctx, { inCell: true }), { noBreak: true });
+        if (res && res.height > contentH) contentH = res.height;
+      }
+      const innerH = hPx - tmT - tmB;
+      const va = (sub.getAttribute('vertAlign') || 'TOP').toUpperCase();
+      if (va === 'CENTER' && contentH < innerH) innerBox.style.top = (tmT + (innerH - contentH) / 2).toFixed(2) + 'px';
+      else if (va === 'BOTTOM' && contentH < innerH) innerBox.style.top = (tmT + (innerH - contentH)).toFixed(2) + 'px';
+      innerBox.style.height = contentH.toFixed(2) + 'px';
+      if (innerBox.childNodes.length) wrap.appendChild(innerBox);
+    }
+  }
+  return { wrap, wPx, hPx, outL, outT, outR: 0, outB: 0, treatAsChar: pos ? (pos.getAttribute('treatAsChar') !== '0') : true, pos };
+}
+
+function buildPicBlockDirect(picEl, styles, ctx, wPx, hPx) {
+  let imgEl = null;
+  for (let ch = picEl.firstChild; ch; ch = ch.nextSibling) {
+    if (ch.nodeType === 1 && ch.localName === 'img') { imgEl = ch; break; }
+  }
+  const ref = imgEl ? imgEl.getAttribute('binaryItemIDRef') : null;
+  if (!ref || !ctx.images.urls[ref]) return null;
+  const box = el('div', 'pic-box');
+  box.style.width = wPx.toFixed(2) + 'px';
+  box.style.height = hPx.toFixed(2) + 'px';
+  const img = document.createElement('img');
+  img.src = ctx.images.urls[ref];
+  img.alt = '';
+  img.draggable = false;
+  img.style.width = wPx.toFixed(2) + 'px';
+  img.style.height = hPx.toFixed(2) + 'px';
+  box.appendChild(img);
+  return box;
+}
+
+// ---------- BLOCK PLACEMENT ----------
+function alignX(align, lineLeftPx, lineWpx, outerWpx, outLpx) {
+  if (align === 'CENTER') return lineLeftPx + (lineWpx - outerWpx) / 2 + outLpx;
+  if (align === 'RIGHT') return lineLeftPx + lineWpx - outerWpx + outLpx;
+  return lineLeftPx + outLpx;
+}
+
+function placeBlocks(blocks, paraPr, segGeo, target, baseLeft, baseTop, styles, ctx) {
+  // segGeo: {left, top, width, height} in px relative to target's coordinate space (already includes base)
+  for (const b of blocks) {
+    let blk = null;
+    if (b.kind === 'tbl') blk = buildTableBlock(b.el, styles, ctx);
+    else if (b.kind === 'pic') blk = buildPicBlock(b.el, styles, ctx);
+    else if (b.kind === 'shape') blk = buildShapeBlock(b.el, styles, ctx);
+    if (!blk) continue;
+    const posEl = blk.tblEl ? firstChild(blk.tblEl, 'pos') : blk.pos;
+    const isChar = !posEl || posEl.getAttribute('treatAsChar') !== '0';
+    // 글자처럼 취급(treatAsChar) 개체의 horz/vertOffset은 위치 메타데이터(부호 없는 음수 포함)라 사용하지 않음
+    const hOff = (!isChar && posEl) ? hu(numAttr(posEl, 'horzOffset', 0)) : 0;
+    const vOff = (!isChar && posEl) ? hu(numAttr(posEl, 'vertOffset', 0)) : 0;
+    const hRel = posEl ? (posEl.getAttribute('horzRelTo') || 'PARA').toUpperCase() : 'PARA';
+    const vRel = posEl ? (posEl.getAttribute('vertRelTo') || 'PARA').toUpperCase() : 'PARA';
+    const hAlign = posEl ? (posEl.getAttribute('horzAlign') || 'LEFT').toUpperCase() : 'LEFT';
+    const vAlign = posEl ? (posEl.getAttribute('vertAlign') || 'TOP').toUpperCase() : 'TOP';
+    const outerW = blk.wPx + blk.outL + blk.outR;
+    let x, y;
+    if (isChar) {
+      let al = paraPr.align;
+      if (posEl && hAlign && hAlign !== 'LEFT' && posEl.getAttribute('treatAsChar') === '1') {
+        // treatAsChar objects generally follow paragraph alignment
+      }
+      x = alignX(al, segGeo.left, segGeo.width, outerW, blk.outL) + hOff;
+      y = segGeo.top + vOff + blk.outT;
+    } else {
+      x = (hRel === 'COLUMN' ? baseLeft + segGeo.left - baseLeft : segGeo.left) + hOff + blk.outL;
+      if (hRel === 'COLUMN') x = baseLeft + hOff + blk.outL;
+      else if (hRel === 'PAGE') x = hOff + blk.outL;
+      else x = segGeo.left + hOff + blk.outL;
+      if (hAlign === 'CENTER') x = (baseLeft + (ctx.textW || 0) / 2) + hOff - blk.wPx / 2 + blk.outL;
+      else if (hAlign === 'RIGHT') x = baseLeft + (ctx.textW || 0) + hOff - blk.wPx - blk.outR + blk.outL;
+      y = (vRel === 'PAGE' ? 0 : segGeo.top) + vOff + blk.outT;
+    }
+    // 표 캡션 (표 위/아래 설명 줄)
+    if (b.kind === 'tbl') {
+      const capEl = firstChild(b.el, 'caption');
+      if (capEl) {
+        const capSide = (capEl.getAttribute('side') || 'TOP').toUpperCase();
+        const capGap = hu(numAttr(capEl, 'gap', 0));
+        const capSub = firstChild(capEl, 'subList');
+        if (capSub) {
+          const capDiv = el('div', 'shape-box');
+          capDiv.style.left = x.toFixed(2) + 'px';
+          capDiv.style.width = blk.wPx.toFixed(2) + 'px';
+          let contentH = 0;
+          for (const cp of directChildren(capSub, 'p')) {
+            const res = renderParagraphInto(cp, capDiv, 0, 0, styles, Object.assign({}, ctx, { inCell: true }), { noBreak: true });
+            if (res && res.height > contentH) contentH = res.height;
+          }
+          capDiv.style.height = contentH.toFixed(2) + 'px';
+          if (capSide === 'TOP') {
+            capDiv.style.top = y.toFixed(2) + 'px';
+            y = y + contentH + capGap;
+          } else {
+            capDiv.style.top = (y + blk.hPx + blk.outB + capGap).toFixed(2) + 'px';
+          }
+          if (capDiv.childNodes.length) target.appendChild(capDiv);
+        }
+      }
+    }
+    blk.wrap.style.left = x.toFixed(2) + 'px';
+    blk.wrap.style.top = y.toFixed(2) + 'px';
+    target.appendChild(blk.wrap);
+  }
+}
+
+// ---------- PARAGRAPH RENDERING (SINGLE PARAGRAPH; USED IN CELLS / SHAPES) ----------
+function renderParagraphInto(pEl, target, baseLeft, baseTop, styles, ctx, opts = {}) {
+  const pp = styles.paraMap[pEl.getAttribute('paraPrIDRef')] || DEFAULT_PARA;
+  const info = collectParagraph(pEl, styles, ctx && ctx.ctrls ? ctx.ctrls : undefined);
+  const segs = getLines(pEl);
+  if (!segs.length) return { height: 0 };
+  let maxBottom = 0;
+  for (let si = 0; si < segs.length; si++) {
+    const seg = segs[si];
+    const vp = hu(numAttr(seg, 'vertpos', 0));
+    const vs = hu(numAttr(seg, 'vertsize', 0));
+    const hp = hu(numAttr(seg, 'horzpos', 0));
+    const hs = hu(numAttr(seg, 'horzsize', 0));
+    const extra = indentExtraPx(pp, si);
+    const segGeo = { left: baseLeft + hp + extra, top: baseTop + vp, width: Math.max(0, hs - extra), height: vs };
+    if (ctx && ctx.page) {
+      // page-level flow handling (page breaks etc.)
+      preLineHook(seg, vp, si, segs.length, pEl, ctx, opts);
+    }
+    // text line
+    const from = numAttr(seg, 'textpos', 0);
+    const to = (si + 1 < segs.length) ? numAttr(segs[si + 1], 'textpos', info.chars.length) : info.chars.length;
+    if (info.chars.length && to > from) {
+      const lnEl = buildLineEl(info.chars, from, to, pp, (si === segs.length - 1), styles);
+      if (lnEl) {
+        placeLine(lnEl, segGeo.left, segGeo.top, segGeo.width, segGeo.height, pp.align, lnEl._justify);
+        const spHu = Math.max(0, numAttr(seg, 'spacing', 0));
+        lnEl.dataset.pitch = (vs + hu(spHu)).toFixed(2);
+        target.appendChild(lnEl);
+      }
+    }
+    // blocks (attach on first segment)
+    if (si === 0 && info.blocks.length && !opts._blocksDone) {
+      placeBlocks(info.blocks, pp, segGeo, target, baseLeft, baseTop, styles, ctx);
+      opts._blocksDone = true;
+    }
+    if (vp + vs > maxBottom) maxBottom = vp + vs;
+  }
+  return { height: maxBottom };
+}
+
+// page flow hook: called before placing each line; may trigger new page.
+function preLineHook(seg, vpPx, si, segCount, pEl, ctx, opts) {
+  const st = ctx.docState;
+  const vpHu = vpPx / K;
+  /**
+   * NOTE: vpPx passed here is already px; keep raw hu compare through px/K.
+   */
+  if (st.pendingExplicitBreak) {
+    st.pendingExplicitBreak = false;
+    // already on fresh page
+  } else if (st.lastLineVpHu !== null && vpHu < st.lastLineVpHu - 5) {
+    // natural page break (Hancom vertpos resets per page)
+    newDocPage(st, ctx.secState);
+  }
+  st.lastLineVpHu = vpHu;
+  // adjust ctx.page reference for new page DOM target: caller uses ctx.pageEl (live reference object)
+}
+
+// ---------- PARAGRAPH-RELATIVE (FLOW) LAYOUT ----------
+// 일부 HWPX(다른 도구/버전에서 저장된 문서)는 각 문단의 lineseg vertpos가 페이지 누적값이 아니라
+// 문단 시작 기준(거의 모든 문단이 0)으로 기록된다. 이 경우 문단 높이를 쌓아가며 흐름 배치한다.
+function detectParagraphRelativeLayout(topPs) {
+  let n = 0, zeroFirst = 0, pairs = 0, resets = 0, prevLast = null;
+  for (const p of topPs) {
+    const segs = getLines(p);
+    if (!segs.length) continue;
+    const first = numAttr(segs[0], 'vertpos', 0);
+    const last = segs[segs.length - 1];
+    const lastBottom = numAttr(last, 'vertpos', 0) + numAttr(last, 'vertsize', 0);
+    if (Math.abs(first) < 5) zeroFirst++;
+    if (prevLast !== null) { pairs++; if (first < prevLast - 5) resets++; }
+    prevLast = lastBottom;
+    n++;
+  }
+  if (n < 4) return false;
+  return (zeroFirst / n >= 0.7) && (pairs > 0) && (resets / pairs >= 0.7);
+}
+
+function paragraphFlowHeightHu(segs) {
+  let maxEnd = 0;
+  for (const seg of segs) {
+    const vp = numAttr(seg, 'vertpos', 0);
+    const vs = numAttr(seg, 'vertsize', 0);
+    let sp = numAttr(seg, 'spacing', 0);
+    if (sp < 0) sp = 0;
+    maxEnd = Math.max(maxEnd, vp + vs + sp);
+  }
+  return maxEnd;
+}
+
+function renderRelativeSection(st, secState, topPs) {
+  const styles = st.styles, images = st.images;
+  const cfg = secState.cfg;
+  const capHu = cfg.capHu;
+  let cursorHu = 0;
+  const pageCtx = () => ({ styles, images, textW: cfg.bodyW });
+
+  for (let pi = 0; pi < topPs.length; pi++) {
+    const pEl = topPs[pi];
+    const pp = styles.paraMap[pEl.getAttribute('paraPrIDRef')] || DEFAULT_PARA;
+    const ctrls = [];
+    const info = collectParagraph(pEl, styles, ctrls);
+    handleCtrls(ctrls, st, secState);
+    const segs = getLines(pEl);
+    if (!segs.length) continue;
+
+    const hasPB = (pEl.getAttribute('pageBreak') === '1' || pEl.getAttribute('columnBreak') === '1');
+    if (hasPB && st.curPage.hasContent) {
+      newDocPage(st, secState);
+      cursorHu = 0;
+    }
+
+    const hasVisibleText = info.chars.some((c) => c.ch && c.ch !== '\u200B' && c.ch.trim() !== '');
+    const tblBlocks = info.blocks.filter((b) => b.kind === 'tbl');
+
+    if (tblBlocks.length === 1 && !hasVisibleText) {
+      // 표 문단: 남은 공간에 맞으면 통째로, 넘치면 행 단위로 나누어 다음 쪽에 이어 붙인다(머리행 반복).
+      const tblEl = tblBlocks[0].el;
+      const full = buildTableBlock(tblEl, styles, pageCtx(), null);
+      const rowH = full.rowH;
+      const rowCnt = rowH.length;
+      const outT = full.outTraw, outB = full.outBraw;
+      const seg0 = segs[0];
+      const hp = hu(numAttr(seg0, 'horzpos', 0));
+      const hs = hu(numAttr(seg0, 'horzsize', 0));
+      const extra0 = indentExtraPx(pp, 0);
+      const lineLeft = cfg.bodyX + hp + extra0;
+      const lineW = Math.max(0, hs - extra0);
+      const spRaw = numAttr(segs[segs.length - 1], 'spacing', 0);
+      const trailSp = spRaw > 0 ? spRaw : 0;
+      const fullHeight = outT + rowH.reduce((a, b) => a + b, 0) + outB;
+
+      if (cursorHu + fullHeight <= capHu + 0.5) {
+        const outerW = full.wPx + full.outL + full.outR;
+        const x = alignX(pp.align, lineLeft, lineW, outerW, full.outL);
+        const y = cfg.bodyY + hu(cursorHu) + full.outT;
+        full.wrap.style.left = x.toFixed(2) + 'px';
+        full.wrap.style.top = y.toFixed(2) + 'px';
+        st.curPage.pgEl.appendChild(full.wrap);
+        st.curPage.hasContent = true;
+        cursorHu += fullHeight + trailSp;
+        continue;
+      }
+
+      const repeat = tblEl.getAttribute('repeatHeader') === '1' && rowCnt > 1;
+      const headerRow = repeat ? 0 : -1;
+      let nextRow = 0;
+      let firstSeg = true;
+      while (nextRow < rowCnt) {
+        const sel = [];
+        let used = outT + outB;
+        let r = nextRow;
+        if (!firstSeg && headerRow >= 0) {
+          sel.push(headerRow);
+          used += rowH[headerRow];
+        }
+        if (firstSeg && headerRow === 0 && nextRow === 0) {
+          sel.push(0);
+          used += rowH[0];
+          r = 1;
+        }
+        const remaining = capHu - cursorHu;
+        let added = 0;
+        while (r < rowCnt && used + rowH[r] <= remaining + 0.5) {
+          sel.push(r); used += rowH[r]; r++; added++;
+        }
+        if (added === 0) {
+          if (st.curPage.hasContent && cursorHu > 0) {
+            newDocPage(st, secState);
+            cursorHu = 0;
+            continue;
+          }
+          if (r < rowCnt) { sel.push(r); used += rowH[r]; r++; }
+          else if (nextRow < rowCnt) { sel.push(nextRow); used += rowH[nextRow]; r = nextRow + 1; }
+        }
+        const part = buildTableBlock(tblEl, styles, pageCtx(), sel);
+        const outerW = part.wPx + part.outL + part.outR;
+        const x = alignX(pp.align, lineLeft, lineW, outerW, part.outL);
+        const y = cfg.bodyY + hu(cursorHu) + part.outT;
+        part.wrap.style.left = x.toFixed(2) + 'px';
+        part.wrap.style.top = y.toFixed(2) + 'px';
+        st.curPage.pgEl.appendChild(part.wrap);
+        st.curPage.hasContent = true;
+        cursorHu += used;
+        nextRow = r;
+        firstSeg = false;
+        if (nextRow < rowCnt) {
+          newDocPage(st, secState);
+          cursorHu = 0;
+        }
+      }
+      cursorHu += trailSp;
+      continue;
+    }
+
+    // 일반 문단(필요 시 줄 단위로 쪽 넘김)
+    const paraH = paragraphFlowHeightHu(segs);
+    if (cursorHu + paraH > capHu + 0.5 && st.curPage.hasContent && paraH <= capHu + 0.5) {
+      newDocPage(st, secState);
+      cursorHu = 0;
+    }
+    let pageBaseHu = cursorHu;
+    for (let si = 0; si < segs.length; si++) {
+      const seg = segs[si];
+      const vp = numAttr(seg, 'vertpos', 0);
+      const vs = numAttr(seg, 'vertsize', 0);
+      if (pageBaseHu + vp + vs > capHu + 0.5 && st.curPage.hasContent) {
+        newDocPage(st, secState);
+        pageBaseHu = -vp;
+      }
+      const hp = hu(numAttr(seg, 'horzpos', 0));
+      const hs = hu(numAttr(seg, 'horzsize', 0));
+      const extra = indentExtraPx(pp, si);
+      const lineLeft = cfg.bodyX + hp + extra;
+      const lineTop = cfg.bodyY + hu(pageBaseHu + vp);
+      const lineW = Math.max(0, hs - extra);
+      const from = numAttr(seg, 'textpos', 0);
+      const to = (si + 1 < segs.length) ? numAttr(segs[si + 1], 'textpos', info.chars.length) : info.chars.length;
+      if (info.chars.length && to > from) {
+        const lnEl = buildLineEl(info.chars, from, to, pp, (si === segs.length - 1), styles);
+        if (lnEl) {
+          placeLine(lnEl, lineLeft, lineTop, lineW, hu(vs), pp.align, lnEl._justify);
+          st.curPage.pgEl.appendChild(lnEl);
+          st.curPage.hasContent = true;
+        }
+      }
+      if (si === 0 && info.blocks.length) {
+        placeBlocks(info.blocks, pp, { left: lineLeft, top: lineTop, width: lineW, height: hu(vs) },
+          st.curPage.pgEl, cfg.bodyX, cfg.bodyY, styles, pageCtx());
+        st.curPage.hasContent = true;
+      }
+    }
+    cursorHu = pageBaseHu + paraH;
+    if (st.curPage.hasContent) { /* keep */ }
+  }
+}
+
+// ---------- DOCUMENT BUILD ----------
+function newDocPage(st, secState) {
+  const cfg = secState.cfg;
+  st.pageSeq++;
+  st.displayNum++;
+  const pg = el('div', 'pg');
+  pg.dataset.w = String(cfg.wPx);
+  pg.dataset.h = String(cfg.hPx);
+  pg.style.width = cfg.wPx.toFixed(2) + 'px';
+  pg.style.height = cfg.hPx.toFixed(2) + 'px';
+  const shell = el('div', 'page-shell');
+  shell.style.width = cfg.wPx + 'px';
+  shell.style.height = cfg.hPx + 'px';
+  const badge = el('div', 'page-num-badge');
+  badge.textContent = `${st.pageSeq}쪽`;
+  shell.appendChild(pg);
+  shell.appendChild(badge);
+  st.viewer.appendChild(shell);
+
+  const page = {
+    seq: st.pageSeq, cfg, sec: secState, pgEl: pg, shellEl: shell,
+    displayNum: st.displayNum, hidePageNum: false, hasContent: false
+  };
+  st.pages.push(page);
+  st.curPage = page;
+  st.lastLineVpHu = null;
+  st.pendingExplicitBreak = false;
+  return page;
+}
+
+function handleCtrls(ctrls, st, secState) {
+  if (!ctrls || !ctrls.length) return;
+  for (const c of ctrls) {
+    const ln = c.localName;
+    if (ln === 'pageNum') {
+      secState.pageNum = {
+        pos: (c.getAttribute('pos') || 'BOTTOM_CENTER').toUpperCase(),
+        sideChar: c.getAttribute('sideChar') || '',
+        formatType: (c.getAttribute('formatType') || 'DIGIT').toUpperCase()
+      };
+      if (secState.pageNumFromSeq == null) secState.pageNumFromSeq = st.curPage.seq;
+    } else if (ln === 'pageHiding') {
+      if (c.getAttribute('hidePageNum') === '1') st.curPage.hidePageNum = true;
+    } else if (ln === 'newNum') {
+      const numType = (c.getAttribute('numType') || 'PAGE').toUpperCase();
+      if (numType === 'PAGE') {
+        const n = numAttr(c, 'num', 1);
+        st.displayNum = n;
+        st.curPage.displayNum = n;
+      }
+    } else if (ln === 'header') {
+      secState.header = c;
+    } else if (ln === 'footer') {
+      secState.footer = c;
+    }
+  }
+}
+
+function formatPageNumber(num, cfg) {
+  let body;
+  if (cfg.formatType === 'ROMAN') body = toRoman(num);
+  else if (cfg.formatType === 'ROMAN_SMALL') body = toRoman(num).toLowerCase();
+  else body = String(num);
+  const sc = cfg.sideChar || '';
+  return sc ? (sc + ' ' + body + ' ' + sc) : body;
+}
+function toRoman(n) {
+  const map = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let s = '';
+  for (const [v, t] of map) { while (n >= v) { s += t; n -= v; } }
+  return s;
+}
+
+function addPageNumbers(st) {
+  for (const page of st.pages) {
+    const sec = page.sec;
+    if (!sec.pageNum) continue;
+    if (sec.pageNumFromSeq != null && page.seq < sec.pageNumFromSeq) continue;
+    if (page.hidePageNum) continue;
+    const cfg = sec.pageNum;
+    const txt = formatPageNumber(page.displayNum, cfg);
+    const d = el('div', 'ln');
+    d.style.whiteSpace = 'pre';
+    const lt = el('span', 'lt');
+    const sp = makeSpan(txt, { pt: 10, color: '#000000', bold: false, sup: false, ul: null, strike: null, relSz: 100, spacing: 0, fontFamily: '"Noto Sans KR","Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif' });
+    lt.appendChild(sp); d.appendChild(lt);
+    const pc = page.cfg;
+    const pageW = pc.wPx, pageH = pc.hPx;
+    const sizePx = 10 * PT2PX;
+    d.style.height = sizePx.toFixed(2) + 'px';
+    d.style.lineHeight = sizePx.toFixed(2) + 'px';
+    d.style.width = '100%';
+    d.style.margin = '0';
+    if (cfg.pos === 'BOTTOM_CENTER') {
+      d.style.left = '0'; d.style.bottom = hu(pc.mB).toFixed(2) + 'px'; d.style.textAlign = 'center';
+    } else if (cfg.pos === 'BOTTOM_LEFT') {
+      d.style.left = hu(pc.mL).toFixed(2) + 'px'; d.style.bottom = hu(pc.mB).toFixed(2) + 'px'; d.style.width = 'auto';
+    } else if (cfg.pos === 'BOTTOM_RIGHT') {
+      d.style.right = hu(pc.mR).toFixed(2) + 'px'; d.style.bottom = hu(pc.mB).toFixed(2) + 'px'; d.style.width = 'auto';
+    } else if (cfg.pos === 'TOP_CENTER') {
+      d.style.left = '0'; d.style.top = hu(pc.mT).toFixed(2) + 'px'; d.style.textAlign = 'center';
+    } else if (cfg.pos === 'TOP_LEFT') {
+      d.style.left = hu(pc.mL).toFixed(2) + 'px'; d.style.top = hu(pc.mT).toFixed(2) + 'px'; d.style.width = 'auto';
+    } else if (cfg.pos === 'TOP_RIGHT') {
+      d.style.right = hu(pc.mR).toFixed(2) + 'px'; d.style.top = hu(pc.mT).toFixed(2) + 'px'; d.style.width = 'auto';
+    } else {
+      d.style.left = '0'; d.style.bottom = hu(pc.mB).toFixed(2) + 'px'; d.style.textAlign = 'center';
+    }
+    page.pgEl.appendChild(d);
+  }
+}
+
+function addHeaderFooter(st) {
+  for (const page of st.pages) {
+    const sec = page.sec;
+    for (const which of ['header', 'footer']) {
+      const ctrl = sec[which];
+      if (!ctrl) continue;
+      const sub = firstChild(ctrl, 'subList');
+      if (!sub) continue;
+      const subPs = directChildren(sub, 'p');
+      // check any text
+      let hasText = false;
+      for (const p of subPs) if ((p.textContent || '').trim()) { hasText = true; break; }
+      if (!hasText) continue;
+      const box = el('div', 'shape-box');
+      const cfg = page.cfg;
+      if (which === 'header') {
+        box.style.left = hu(cfg.mL).toFixed(2) + 'px';
+        box.style.top = hu(cfg.mT).toFixed(2) + 'px';
+        box.style.width = cfg.bodyW.toFixed(2) + 'px';
+      } else {
+        box.style.left = hu(cfg.mL).toFixed(2) + 'px';
+        box.style.top = (cfg.hPx - hu(cfg.mB + cfg.ftr)).toFixed(2) + 'px';
+        box.style.width = cfg.bodyW.toFixed(2) + 'px';
+      }
+      const ctx2 = Object.assign({}, st.ctxTemplate, { page: null, docState: null });
+      let maxH = 0;
+      for (const sp of subPs) {
+        const res = renderParagraphInto(sp, box, 0, 0, st.styles, ctx2, { noBreak: true });
+        if (res && res.height > maxH) maxH = res.height;
+      }
+      box.style.height = maxH.toFixed(2) + 'px';
+      if (box.childNodes.length) page.pgEl.appendChild(box);
+    }
+  }
+}
+
+// ---------- MAIN OPEN ----------
 async function openHwpxFile(file) {
   if (file.name && file.name.toLowerCase().endsWith('.hwp')) {
     showToast('구버전 .hwp 파일은 지원하지 않습니다. 한글에서 .hwpx로 저장 후 열어주세요.', 4500);
@@ -904,32 +1685,27 @@ async function openHwpxFile(file) {
     const hdrFile = zip.file('Contents/header.xml');
     const secNames = Object.keys(zip.files)
       .filter((k) => /^Contents\/section\d+\.xml$/i.test(k))
-      .sort((a, b) => {
-        const na = parseInt(a.match(/section(\d+)\.xml$/i)[1], 10);
-        const nb = parseInt(b.match(/section(\d+)\.xml$/i)[1], 10);
-        return na - nb;
-      });
-
-    if (!secNames.length) {
-      throw new Error('올바른 HWPX 파일(Contents/section0.xml)이 아닙니다.');
-    }
+      .sort((a, b) => parseInt(a.match(/section(\d+)\.xml$/i)[1], 10) - parseInt(b.match(/section(\d+)\.xml$/i)[1], 10));
+    if (!secNames.length) throw new Error('올바른 HWPX 파일(Contents/section0.xml)이 아닙니다.');
 
     const parser = new DOMParser();
     const styles = hdrFile
       ? parseHeaderXml(parser.parseFromString(await hdrFile.async('string'), 'application/xml'))
-      : { charMap: {}, paraMap: {}, bfMap: {} };
+      : parseHeaderXml(parser.parseFromString('<header><refList/></header>', 'application/xml'));
 
-    const imgMap = {};
-    for (const k of Object.keys(zip.files)) {
-      if (/^BinData\//i.test(k) && !zip.files[k].dir) {
-        const baseName = k.split('/').pop().replace(/\.[^.]+$/, '');
-        const u8 = await zip.files[k].async('uint8array');
-        const blob = new Blob([u8], { type: getMimeFromFilename(k) });
-        const objUrl = URL.createObjectURL(blob);
-        activeObjectUrls.push(objUrl);
-        imgMap[baseName] = objUrl;
+    const secDocs = [];
+    const imgRefs = new Set();
+    for (const sn of secNames) {
+      const sDoc = parser.parseFromString(await zip.files[sn].async('string'), 'application/xml');
+      secDocs.push({ name: sn, doc: sDoc });
+      const imgEls = sDoc.getElementsByTagNameNS('*', 'img');
+      for (let i = 0; i < imgEls.length; i++) {
+        const r = imgEls[i].getAttribute('binaryItemIDRef');
+        if (r) imgRefs.add(r);
       }
     }
+    const images = createImageLoader(zip);
+    await images.ensureRefs(Array.from(imgRefs));
 
     const viewer = document.getElementById('viewerWrap');
     viewer.innerHTML = '';
@@ -938,121 +1714,88 @@ async function openHwpxFile(file) {
     document.getElementById('btnPrint').style.display = 'inline-flex';
     viewer.classList.add('show');
 
-    const ctx = { headerText: '', footerText: '', fnSeq: 0, pendingFootnotes: [] };
-    let pageIdx = 0;
-    let curPageEl = null;
-    let curBodySlot = null;
-    let curFnSlot = null;
-    let curHeaderSlot = null;
-    let curFooterSlot = null;
-    let curPageCfg = { wPx: 794, hPx: 1123, padT: 56, padR: 66, padB: 56, padL: 66 };
-
-    const flushFootnotesToCurrentPage = () => {
-      if (!curFnSlot || !ctx.pendingFootnotes.length) return;
-      ctx.pendingFootnotes.forEach((fnTxt) => {
-        const d = document.createElement('div');
-        d.textContent = fnTxt;
-        curFnSlot.appendChild(d);
-      });
-      curFnSlot.style.display = 'block';
-      ctx.pendingFootnotes = [];
+    const st = {
+      viewer, styles, images, pages: [], pageSeq: 0, displayNum: 0,
+      curPage: null, lastLineVpHu: null, pendingExplicitBreak: false,
+      ctxTemplate: null
     };
+    docState = st;
 
-    const createNewPage = (cfg) => {
-      flushFootnotesToCurrentPage();
-      if (cfg) curPageCfg = cfg;
-      pageIdx++;
-      const shell = document.createElement('div');
-      shell.className = 'page-shell';
-      shell.style.width = curPageCfg.wPx + 'px';
-
-      const page = document.createElement('div');
-      page.className = 'a4-page';
-      page.dataset.pageW = String(curPageCfg.wPx);
-      page.dataset.pageH = String(curPageCfg.hPx);
-      page.style.width = curPageCfg.wPx + 'px';
-      page.style.minHeight = curPageCfg.hPx + 'px';
-      page.style.padding = `${curPageCfg.padT}px ${curPageCfg.padR}px ${curPageCfg.padB}px ${curPageCfg.padL}px`;
-
-      const hSlot = document.createElement('div');
-      hSlot.className = 'page-header-slot';
-      hSlot.style.display = ctx.headerText ? 'block' : 'none';
-      hSlot.textContent = ctx.headerText;
-
-      const bSlot = document.createElement('div');
-      bSlot.className = 'page-body-slot';
-
-      const fnSlot = document.createElement('div');
-      fnSlot.className = 'page-footnotes-slot';
-      fnSlot.style.display = 'none';
-
-      const fSlot = document.createElement('div');
-      fSlot.className = 'page-footer-slot';
-      fSlot.style.display = ctx.footerText ? 'block' : 'none';
-      fSlot.textContent = ctx.footerText;
-
-      const badge = document.createElement('div');
-      badge.className = 'page-num-badge';
-      badge.textContent = `${pageIdx}쪽`;
-
-      page.appendChild(hSlot);
-      page.appendChild(bSlot);
-      page.appendChild(fnSlot);
-      page.appendChild(fSlot);
-      shell.appendChild(page);
-      shell.appendChild(badge);
-      viewer.appendChild(shell);
-
-      curPageEl = page;
-      curBodySlot = bSlot;
-      curFnSlot = fnSlot;
-      curHeaderSlot = hSlot;
-      curFooterSlot = fSlot;
-    };
-
-    for (let sIdx = 0; sIdx < secNames.length; sIdx++) {
-      const sDoc = parser.parseFromString(await zip.files[secNames[sIdx]].async('string'), 'application/xml');
-      const secCfg = extractSectionPageConfig(sDoc);
-      // Every new section starts on a fresh page with its own pagePr margins/size
-      createNewPage(secCfg);
+    for (const { doc: sDoc } of secDocs) {
+      const cfg = extractSectionConfig(sDoc);
+      const secState = { cfg, pageNum: null, pageNumFromSeq: null, header: null, footer: null };
+      newDocPage(st, secState);
+      st.ctxTemplate = { styles, images, textW: cfg.bodyW, page: true };
 
       const topPs = directChildren(sDoc.documentElement, 'p');
-      for (let idx = 0; idx < topPs.length; idx++) {
-        const pEl = topPs[idx];
-        if (idx > 0 && pEl.getAttribute('pageBreak') === '1') {
-          createNewPage(secCfg);
-        }
-        const node = renderParagraphElement(pEl, styles, imgMap, false, ctx);
-        if (!node) continue;
+      if (detectParagraphRelativeLayout(topPs)) {
+        renderRelativeSection(st, secState, topPs);
+        continue;
+      }
+      for (let pi = 0; pi < topPs.length; pi++) {
+        const pEl = topPs[pi];
+        const pp = styles.paraMap[pEl.getAttribute('paraPrIDRef')] || DEFAULT_PARA;
+        const ctrls = [];
+        const info = collectParagraph(pEl, styles, ctrls);
+        handleCtrls(ctrls, st, secState);
+        const segs = getLines(pEl);
+        if (!segs.length) continue;
 
-        if (ctx.headerText && curHeaderSlot && !curHeaderSlot.textContent) {
-          curHeaderSlot.textContent = ctx.headerText;
-          curHeaderSlot.style.display = 'block';
-        }
-        if (ctx.footerText && curFooterSlot && !curFooterSlot.textContent) {
-          curFooterSlot.textContent = ctx.footerText;
-          curFooterSlot.style.display = 'block';
+        const hasPB = (pEl.getAttribute('pageBreak') === '1' || pEl.getAttribute('columnBreak') === '1');
+        if (hasPB && st.curPage.hasContent) {
+          newDocPage(st, secState);
         }
 
-        curBodySlot.appendChild(node);
+        for (let si = 0; si < segs.length; si++) {
+          const seg = segs[si];
+          const vpHuRaw = numAttr(seg, 'vertpos', 0);
+          if (st.lastLineVpHu !== null && vpHuRaw < st.lastLineVpHu - 5) {
+            newDocPage(st, secState);
+          }
+          st.lastLineVpHu = vpHuRaw;
+          const page = st.curPage;
+          const cfgP = page.cfg;
+          const vp = hu(vpHuRaw);
+          const vs = hu(numAttr(seg, 'vertsize', 0));
+          const hp = hu(numAttr(seg, 'horzpos', 0));
+          const hs = hu(numAttr(seg, 'horzsize', 0));
+          const extra = indentExtraPx(pp, si);
+          const lineLeft = cfgP.bodyX + hp + extra;
+          const lineTop = cfgP.bodyY + vp;
+          const lineW = Math.max(0, hs - extra);
 
-        // Natural pagination: if overflowing page height, move node to next page
-        if (curBodySlot.childNodes.length > 1 && curPageEl.scrollHeight > curPageCfg.hPx + 10) {
-          curBodySlot.removeChild(node);
-          createNewPage(secCfg);
-          curBodySlot.appendChild(node);
+          const from = numAttr(seg, 'textpos', 0);
+          const to = (si + 1 < segs.length) ? numAttr(segs[si + 1], 'textpos', info.chars.length) : info.chars.length;
+          if (info.chars.length && to > from) {
+            const lnEl = buildLineEl(info.chars, from, to, pp, (si === segs.length - 1), styles);
+            if (lnEl) {
+              placeLine(lnEl, lineLeft, lineTop, lineW, vs, pp.align, lnEl._justify);
+              page.pgEl.appendChild(lnEl);
+              page.hasContent = true;
+            }
+          }
+          if (si === 0 && info.blocks.length) {
+            placeBlocks(info.blocks, pp, { left: lineLeft, top: lineTop, width: lineW, height: vs },
+              page.pgEl, cfgP.bodyX, cfgP.bodyY, styles, { styles, images, textW: cfgP.bodyW });
+            page.hasContent = true;
+          }
+          if (!page.hasContent) page.hasContent = true;
         }
       }
     }
-    flushFootnotesToCurrentPage();
 
-    document.getElementById('docInfo').textContent = `${file.name} (${pageIdx}쪽)`;
+    addPageNumbers(st);
+    addHeaderFooter(st);
+
+    document.getElementById('docInfo').textContent = `${file.name} (${st.pages.length}쪽)`;
     zoomMode = 'fit';
     document.getElementById('zFit').classList.add('active');
     document.getElementById('z100').classList.remove('active');
-    setTimeout(applyScale, 60);
-    showToast(`문서를 열었습니다 (${pageIdx}쪽)`, 2000);
+    fitAllLines();
+    setTimeout(applyScale, 30);
+    showToast(`문서를 열었습니다 (${st.pages.length}쪽)`, 2000);
   } catch (err) {
+    console.error(err);
     showToast('열기 실패: ' + err.message, 4000);
   }
 }
