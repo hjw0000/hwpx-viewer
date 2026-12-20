@@ -14,11 +14,9 @@
 <style>
   :root {
     --navy: #102a43;
-    --navy-light: #1e3a5f;
     --primary: #2563eb;
     --green: #1a6b48;
     --bg: #cbd5e1;
-    --card: #ffffff;
     --text: #0f172a;
     --muted: #64748b;
   }
@@ -34,290 +32,148 @@
 
   /* Top App Bar */
   .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: var(--navy);
-    color: #fff;
-    padding: 10px 12px;
-    padding-top: max(10px, env(safe-area-inset-top));
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    position: sticky; top: 0; z-index: 100;
+    background: var(--navy); color: #fff;
+    padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top));
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
     box-shadow: 0 2px 8px rgba(0,0,0,0.2);
   }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  .brand-title {
-    font-size: 15px;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand-title { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .btn {
-    border: none;
-    border-radius: 8px;
-    padding: 7px 11px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    white-space: nowrap;
+    border: none; border-radius: 8px; padding: 7px 11px; font-size: 13px;
+    font-weight: 600; cursor: pointer; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
   }
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-green { background: var(--green); color: #fff; }
   .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; }
   .btn:active { opacity: 0.82; }
 
-  /* Sub Toolbar (shown when document is loaded) */
+  /* Sub Toolbar */
   .subbar {
-    position: sticky;
-    top: 52px;
-    z-index: 90;
-    background: #f8fafc;
-    border-bottom: 1px solid #cbd5e1;
-    padding: 7px 12px;
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-    font-size: 12px;
+    position: sticky; top: 52px; z-index: 90;
+    background: #f8fafc; border-bottom: 1px solid #cbd5e1;
+    padding: 7px 12px; display: none; align-items: center;
+    justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12px;
   }
   .subbar.show { display: flex; }
-  .doc-info {
-    font-weight: 700;
-    color: #1e293b;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 55vw;
-  }
-  .zoom-group {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .zbtn {
-    background: #fff;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    padding: 4px 9px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #1e293b;
-    cursor: pointer;
-  }
-  .zbtn.active {
-    background: var(--navy);
-    color: #fff;
-    border-color: var(--navy);
-  }
+  .doc-info { font-weight: 700; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55vw; }
+  .zoom-group { display: flex; align-items: center; gap: 4px; }
+  .zbtn { background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 9px; font-size: 12px; font-weight: 600; color: #1e293b; cursor: pointer; }
+  .zbtn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
 
-  /* Empty / Landing State */
-  .landing {
-    max-width: 480px;
-    margin: 28px auto;
-    padding: 0 16px;
-  }
+  /* Landing */
+  .landing { max-width: 480px; margin: 28px auto; padding: 0 16px; }
   .drop-card {
-    background: #fff;
-    border-radius: 16px;
-    padding: 28px 20px;
-    text-align: center;
-    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.1);
-    border: 2px dashed #94a3b8;
-    cursor: pointer;
-    transition: 0.15s;
+    background: #fff; border-radius: 16px; padding: 28px 20px; text-align: center;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.1); border: 2px dashed #94a3b8;
+    cursor: pointer; transition: 0.15s;
   }
-  .drop-card.dragover {
-    border-color: var(--primary);
-    background: #eff6ff;
-  }
+  .drop-card.dragover { border-color: var(--primary); background: #eff6ff; }
   .drop-icon {
-    width: 60px;
-    height: 60px;
-    margin: 0 auto 14px;
-    border-radius: 16px;
-    background: #eff6ff;
-    color: var(--primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 28px;
-    font-weight: 800;
+    width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 16px;
+    background: #eff6ff; color: var(--primary);
+    display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800;
   }
-  .drop-title {
-    font-size: 18px;
-    font-weight: 800;
-    margin: 0 0 8px 0;
-  }
-  .drop-sub {
-    font-size: 13px;
-    color: var(--muted);
-    line-height: 1.5;
-    margin: 0 0 18px 0;
-  }
-  .big-open-btn {
-    width: 100%;
-    padding: 13px 16px;
-    font-size: 15px;
-    border-radius: 10px;
-    justify-content: center;
-  }
+  .drop-title { font-size: 18px; font-weight: 800; margin: 0 0 8px 0; }
+  .drop-sub { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0 0 18px 0; }
+  .big-open-btn { width: 100%; padding: 13px 16px; font-size: 15px; border-radius: 10px; justify-content: center; }
   .security-pill {
-    display: inline-block;
-    margin-top: 14px;
-    font-size: 11.5px;
-    color: #065f46;
-    background: #ecfdf5;
-    border: 1px solid #a7f3d0;
-    padding: 5px 10px;
-    border-radius: 999px;
-    font-weight: 600;
+    display: inline-block; margin-top: 14px; font-size: 11.5px; color: #065f46;
+    background: #ecfdf5; border: 1px solid #a7f3d0; padding: 5px 10px; border-radius: 999px; font-weight: 600;
   }
   .install-tip {
-    margin-top: 14px;
-    background: #fff;
-    border-radius: 12px;
-    padding: 14px 16px;
-    font-size: 12.5px;
-    color: #334155;
-    line-height: 1.55;
-    box-shadow: 0 2px 8px rgba(15,23,42,0.06);
+    margin-top: 14px; background: #fff; border-radius: 12px; padding: 14px 16px;
+    font-size: 12.5px; color: #334155; line-height: 1.55; box-shadow: 0 2px 8px rgba(15,23,42,0.06);
   }
   .install-tip b { color: var(--navy); }
 
   /* Viewer Canvas */
   .viewer-wrap {
-    padding: 14px 8px 40px 8px;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-    overflow-x: auto;
+    padding: 14px 8px 40px 8px; display: none; flex-direction: column;
+    align-items: center; gap: 16px; overflow-x: auto;
   }
   .viewer-wrap.show { display: flex; }
 
   .page-shell {
-    position: relative;
-    overflow: hidden;
+    position: relative; overflow: hidden;
     box-shadow: 0 4px 18px rgba(15, 23, 42, 0.22);
-    background: #fff;
-    border-radius: 2px;
+    background: #fff; border-radius: 2px;
   }
   .a4-page {
     width: 794px;
     min-height: 1123px;
     background: #fff;
-    padding: 68px 66px 64px 66px;
+    padding: 56px 66px 56px 66px;
     transform-origin: top left;
     color: #000;
-    font-family: "HY견고딕", "한컴돋움", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-    line-height: 1.55;
+    font-family: "HY견고딕", "한컴돋움", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.6;
     word-break: keep-all;
+    display: flex;
+    flex-direction: column;
+  }
+  .page-header-slot {
+    font-size: 9pt; color: #475569; margin-bottom: 6px;
+    border-bottom: 0.5px solid #e2e8f0; padding-bottom: 3px;
+  }
+  .page-body-slot { flex: 1 0 auto; }
+  .page-footnotes-slot {
+    margin-top: 10px; padding-top: 5px;
+    border-top: 0.75px solid #475569;
+    font-size: 8.5pt; color: #334155; line-height: 1.38;
+  }
+  .page-footer-slot {
+    margin-top: 8px; padding-top: 3px;
+    border-top: 0.5px solid #e2e8f0;
+    font-size: 9pt; color: #475569; text-align: center;
   }
   .page-num-badge {
-    position: absolute;
-    bottom: 6px;
-    right: 10px;
-    font-size: 10px;
-    color: #64748b;
-    background: rgba(255,255,255,0.85);
-    padding: 1px 6px;
-    border-radius: 4px;
-    pointer-events: none;
+    position: absolute; bottom: 6px; right: 10px; font-size: 10px;
+    color: #64748b; background: rgba(255,255,255,0.85);
+    padding: 1px 6px; border-radius: 4px; pointer-events: none;
   }
 
   /* Rendered HWPX Elements */
-  .hwpx-p {
-    margin: 0 0 4px 0;
-    min-height: 10px;
-    white-space: pre-wrap;
-    word-break: break-word;
+  .hwpx-p { margin: 0 0 2px 0; min-height: 10px; white-space: pre-wrap; word-break: break-word; }
+  .hwpx-p.dist { display: flex; justify-content: space-between; align-items: baseline; white-space: nowrap; }
+  .hwpx-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 4px 0 6px 0; }
+  .hwpx-tbl td { vertical-align: middle; word-break: break-word; }
+  .hwpx-img { max-width: 100%; height: auto; display: block; margin: 5px auto; }
+  .hwpx-textbox {
+    border: 1px solid #64748b; background: #f8fafc;
+    padding: 6px 9px; margin: 5px 0; border-radius: 2px;
   }
-  .hwpx-p.dist {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    white-space: normal;
-  }
-  .hwpx-tbl {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-    margin: 4px 0 6px 0;
-  }
-  .hwpx-tbl td {
-    padding: 3px 5px;
-    vertical-align: middle;
-    word-break: break-word;
-  }
-  .hwpx-img {
-    max-width: 100%;
-    height: auto;
-    display: block;
-    margin: 6px auto;
-  }
+  .hwpx-fn-mark { font-size: 0.72em; vertical-align: super; color: #2563eb; font-weight: 700; margin-left: 1px; }
+  .hwpx-tab { display: inline-block; width: 2.2em; }
 
-  /* Loading / Error Toast */
   .toast {
-    position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #1e293b;
-    color: #fff;
-    padding: 10px 16px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    z-index: 200;
-    display: none;
-    max-width: 90vw;
-    text-align: center;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff; padding: 10px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; z-index: 200; display: none;
+    max-width: 90vw; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,0.28);
   }
   .toast.show { display: block; }
 
-  /* Print Styles */
   @media print {
     html, body { background: #fff !important; }
     .topbar, .subbar, .landing, .page-num-badge, .toast { display: none !important; }
     .viewer-wrap { padding: 0 !important; gap: 0 !important; display: block !important; overflow: visible !important; }
     .page-shell {
-      width: auto !important;
-      height: auto !important;
-      box-shadow: none !important;
-      page-break-after: always;
-      break-after: page;
+      width: auto !important; height: auto !important; box-shadow: none !important;
+      page-break-after: always; break-after: page;
     }
     .page-shell:last-child { page-break-after: auto; break-after: auto; }
-    .a4-page { transform: none !important; width: 210mm !important; min-height: 297mm !important; padding: 18mm 17mm !important; }
+    .a4-page { transform: none !important; width: 210mm !important; min-height: 297mm !important; }
   }
 </style>
 </head>
 <body>
 
 <div class="topbar">
-  <div class="brand">
-    <span class="brand-title">HWPX 모바일 뷰어</span>
-  </div>
+  <div class="brand"><span class="brand-title">HWPX 모바일 뷰어</span></div>
   <div class="actions">
     <button class="btn btn-ghost" id="btnInstall" style="display:none;" onclick="installPwa()">앱 설치</button>
     <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">파일 열기</button>
@@ -335,25 +191,26 @@
   </div>
 </div>
 
-<input type="file" id="fileInput" accept=".hwpx,application/hwp+zip,application/zip" style="display:none" />
+<!-- .hwpx / .hwp 확장자 필터링 적용 -->
+<input type="file" id="fileInput" accept=".hwpx,.hwp" style="display:none" />
 
 <div class="landing" id="landing">
   <div class="drop-card" id="dropCard" onclick="document.getElementById('fileInput').click()">
     <div class="drop-icon">H</div>
-    <h2 class="drop-title">HWPX 공문서 바로 보기</h2>
+    <h2 class="drop-title">HWPX 문서 바로 보기</h2>
     <p class="drop-sub">
-      스마트폰에 저장된 <b>.hwpx</b> 보고서·예답 파일을 선택하면<br/>
-      A4 용지 서식 그대로 즉시 확인할 수 있습니다.
+      스마트폰에 저장된 <b>.hwpx</b> 파일을 선택하면<br/>
+      원본 A4 서식 그대로 즉시 확인할 수 있습니다.
     </p>
     <button class="btn btn-primary big-open-btn" type="button">HWPX 파일 선택하기</button>
     <div class="security-pill">🔒 100% 기기 내 처리 · 외부 서버 전송 없음</div>
   </div>
 
   <div class="install-tip">
-    <b>📱 앱처럼 홈 화면에 설치하는 방법</b><br/>
-    • <b>안드로이드 (Chrome):</b> 우측 상단 <b>⋮ → 홈 화면에 추가 → 설치</b><br/>
-    • <b>아이폰 (Safari):</b> 하단 <b>공유(□↑) → 홈 화면에 추가 → 추가</b><br/>
-    <span style="color:#64748b; font-size:11.5px;">※ 카카오톡에서 링크를 열었다면 먼저 '다른 브라우저로 열기'를 눌러주세요.</span>
+    <b>📱 앱 설치 및 공유 열기 안내</b><br/>
+    • <b>앱 설치:</b> 크롬 <b>⋮ → 홈 화면에 추가 → 설치</b> (아이폰 Safari: <b>공유 → 홈 화면에 추가</b>)<br/>
+    • <b>바로 열기:</b> 카카오톡·내 파일에서 HWPX 선택 → <b>공유 → HWPX 뷰어</b><br/>
+    <span style="color:#64748b; font-size:11.5px;">※ 파일 선택 창 우측 상단 정렬 아이콘(↓↑)에서 '최신순'을 한 번 선택해 두면 다음부터 최신 파일이 맨 위에 표시됩니다.</span>
   </div>
 </div>
 
@@ -361,12 +218,30 @@
 <div class="toast" id="toast"></div>
 
 <script>
-// Register Service Worker for PWA offline support
+// Service Worker Registration
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
+
+// Check if opened via Android Share Target
+window.addEventListener('load', async () => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('openShared') === '1' && 'caches' in window) {
+    try {
+      const cache = await caches.open('hwpx-shared-temp');
+      const resp = await cache.match('/shared-file');
+      if (resp) {
+        const fname = decodeURIComponent(resp.headers.get('X-File-Name') || 'shared.hwpx');
+        const blob = await resp.blob();
+        const file = new File([blob], fname, { type: blob.type });
+        await cache.delete('/shared-file');
+        openHwpxFile(file);
+      }
+    } catch (_) {}
+  }
+});
 
 // PWA Install Prompt
 let deferredPrompt = null;
@@ -375,7 +250,6 @@ window.addEventListener('beforeinstallprompt', (e) => {
   deferredPrompt = e;
   document.getElementById('btnInstall').style.display = 'inline-flex';
 });
-
 async function installPwa() {
   if (!deferredPrompt) return;
   deferredPrompt.prompt();
@@ -384,9 +258,9 @@ async function installPwa() {
   document.getElementById('btnInstall').style.display = 'none';
 }
 
-// Toast helper
+// Toast
 let toastTimer = null;
-function showToast(msg, duration = 2600) {
+function showToast(msg, duration = 2800) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.add('show');
@@ -394,24 +268,34 @@ function showToast(msg, duration = 2600) {
   toastTimer = setTimeout(() => el.classList.remove('show'), duration);
 }
 
-// Zoom / Fit Width state
-let zoomMode = 'fit'; // 'fit' | 'custom'
+// Memory-safe ObjectURL management
+let activeObjectUrls = [];
+function revokeAllObjectUrls() {
+  for (const url of activeObjectUrls) {
+    try { URL.revokeObjectURL(url); } catch (_) {}
+  }
+  activeObjectUrls = [];
+}
+
+// Constants & Zoom
+let zoomMode = 'fit';
 let currentScale = 1.0;
-const A4_PX_W = 794;
+const HWPUNIT_TO_PX = 96 / 7200; // 1pt = 100 HWPUNIT = 1.3333px
 
 function applyScale() {
   const shells = document.querySelectorAll('.page-shell');
   if (!shells.length) return;
   const availW = Math.max(280, window.innerWidth - 20);
-  if (zoomMode === 'fit') {
-    currentScale = Math.min(1.0, availW / A4_PX_W);
-  }
   shells.forEach((shell) => {
     const page = shell.querySelector('.a4-page');
-    page.style.transform = `scale(${currentScale})`;
-    const rawH = page.scrollHeight || 1123;
-    shell.style.width = Math.round(A4_PX_W * currentScale) + 'px';
-    shell.style.height = Math.round(rawH * currentScale) + 'px';
+    const pageW = parseFloat(page.dataset.pageW || '794');
+    const pageH = parseFloat(page.dataset.pageH || '1123');
+    const scale = (zoomMode === 'fit') ? Math.min(1.0, availW / pageW) : currentScale;
+    if (zoomMode === 'fit') currentScale = scale;
+    page.style.transform = `scale(${scale})`;
+    const rawH = Math.max(pageH, page.scrollHeight);
+    shell.style.width = Math.round(pageW * scale) + 'px';
+    shell.style.height = Math.round(rawH * scale) + 'px';
   });
 }
 
@@ -449,7 +333,6 @@ fileInput.addEventListener('change', (e) => {
   if (f) openHwpxFile(f);
   fileInput.value = '';
 });
-
 dropCard.addEventListener('dragover', (e) => { e.preventDefault(); dropCard.classList.add('dragover'); });
 dropCard.addEventListener('dragleave', () => dropCard.classList.remove('dragover'));
 dropCard.addEventListener('drop', (e) => {
@@ -459,19 +342,34 @@ dropCard.addEventListener('drop', (e) => {
   if (f) openHwpxFile(f);
 });
 
-// ---------- HWPX PARSER & RENDERER ----------
-function findFirstByLocal(el, localName) {
+// ---------- FAST DIRECT-CHILD XML HELPERS ----------
+function firstChild(el, localName) {
   if (!el) return null;
-  const list = el.getElementsByTagNameNS('*', localName);
-  return list.length ? list[0] : null;
+  for (let ch = el.firstChild; ch; ch = ch.nextSibling) {
+    if (ch.nodeType === 1 && ch.localName === localName) return ch;
+  }
+  return null;
 }
-function findDirectChildren(el, localName) {
+
+function directChildren(el, localName) {
   const out = [];
   if (!el) return out;
-  for (const ch of el.childNodes) {
+  for (let ch = el.firstChild; ch; ch = ch.nextSibling) {
     if (ch.nodeType === 1 && ch.localName === localName) out.push(ch);
   }
   return out;
+}
+
+function findShallow(el, localName, maxDepth = 4) {
+  if (!el || maxDepth <= 0) return null;
+  for (let ch = el.firstChild; ch; ch = ch.nextSibling) {
+    if (ch.nodeType === 1) {
+      if (ch.localName === localName) return ch;
+      const found = findShallow(ch, localName, maxDepth - 1);
+      if (found) return found;
+    }
+  }
+  return null;
 }
 
 function mapBorderCss(bEl) {
@@ -479,124 +377,297 @@ function mapBorderCss(bEl) {
   const type = (bEl.getAttribute('type') || 'NONE').toUpperCase();
   if (type === 'NONE') return 'none';
   const color = bEl.getAttribute('color') || '#000000';
-  const wRaw = bEl.getAttribute('width') || '0.12 mm';
-  const mm = parseFloat(wRaw) || 0.12;
-  if (type.includes('DOUBLE')) {
-    return `${Math.max(2.4, mm * 6)}px double ${color}`;
+  const mm = parseFloat(bEl.getAttribute('width') || '0.12') || 0.12;
+  if (type.includes('DOUBLE')) return `${Math.max(2.6, mm * 6.5)}px double ${color}`;
+  if (type.includes('DASH')) return `${mm >= 0.35 ? 1.5 : 0.8}px dashed ${color}`;
+  if (type.includes('DOT')) return `${mm >= 0.35 ? 1.5 : 0.8}px dotted ${color}`;
+  return `${mm >= 0.35 ? 1.5 : 0.75}px solid ${color}`;
+}
+
+function mapFontFamily(faceName) {
+  if (!faceName) return '"한컴돋움", "맑은 고딕", "Apple SD Gothic Neo", sans-serif';
+  const f = faceName.toLowerCase();
+  if (f.includes('명조') || f.includes('바탕') || f.includes('궁서') || f.includes('serif')) {
+    return `"${faceName}", "휴먼명조", "함초롬바탕", "Batang", "AppleMyungjo", serif`;
   }
-  const px = mm >= 0.35 ? 1.5 : 0.75;
-  return `${px}px solid ${color}`;
+  return `"${faceName}", "한컴돋움", "맑은 고딕", "Apple SD Gothic Neo", sans-serif`;
 }
 
 function parseHeaderXml(hdrDoc) {
+  const fontMap = {};
   const charMap = {};
   const paraMap = {};
   const bfMap = {};
 
-  // charPr
-  for (const cp of hdrDoc.getElementsByTagNameNS('*', 'charPr')) {
-    const id = cp.getAttribute('id');
-    const h = parseInt(cp.getAttribute('height') || '1000', 10);
-    const color = cp.getAttribute('textColor') || '#000000';
-    const bold = cp.getElementsByTagNameNS('*', 'bold').length > 0;
-    const ratioEl = findFirstByLocal(cp, 'ratio');
-    const ratio = ratioEl ? parseInt(ratioEl.getAttribute('hangul') || '100', 10) : 100;
-    charMap[id] = {
-      pt: (h / 100).toFixed(1),
-      color: color === 'none' ? '#000000' : color,
-      bold,
-      ratio
-    };
-  }
+  const refList = findShallow(hdrDoc.documentElement, 'refList', 2) || hdrDoc.documentElement;
 
-  // paraPr
-  for (const pp of hdrDoc.getElementsByTagNameNS('*', 'paraPr')) {
-    const id = pp.getAttribute('id');
-    const alignEl = findFirstByLocal(pp, 'align');
-    const align = alignEl ? (alignEl.getAttribute('horizontal') || 'LEFT').toUpperCase() : 'LEFT';
-    const prevEl = findFirstByLocal(pp, 'prev');
-    const prevHu = prevEl ? parseInt(prevEl.getAttribute('value') || '0', 10) : 0;
-    const lsEl = findFirstByLocal(pp, 'lineSpacing');
-    const lsVal = lsEl ? parseInt(lsEl.getAttribute('value') || '160', 10) : 160;
-    paraMap[id] = { align, prevPt: prevHu / 100, lsVal };
-  }
-
-  // borderFill
-  for (const bf of hdrDoc.getElementsByTagNameNS('*', 'borderFill')) {
-    const id = bf.getAttribute('id');
-    const wb = findFirstByLocal(bf, 'winBrush');
-    let bg = 'transparent';
-    if (wb) {
-      const fc = wb.getAttribute('faceColor');
-      if (fc && fc !== 'none' && fc.toLowerCase() !== '#ffffff') bg = fc;
+  // 1. fontfaces (Hangul font family mapping)
+  const fontfaces = firstChild(refList, 'fontfaces');
+  if (fontfaces) {
+    for (let ff = fontfaces.firstChild; ff; ff = ff.nextSibling) {
+      if (ff.nodeType === 1 && ff.localName === 'fontface' && ff.getAttribute('lang') === 'HANGUL') {
+        for (let fEl = ff.firstChild; fEl; fEl = fEl.nextSibling) {
+          if (fEl.nodeType === 1 && fEl.localName === 'font') {
+            fontMap[fEl.getAttribute('id')] = mapFontFamily(fEl.getAttribute('face'));
+          }
+        }
+      }
     }
-    bfMap[id] = {
-      left: mapBorderCss(findFirstByLocal(bf, 'leftBorder')),
-      right: mapBorderCss(findFirstByLocal(bf, 'rightBorder')),
-      top: mapBorderCss(findFirstByLocal(bf, 'topBorder')),
-      bottom: mapBorderCss(findFirstByLocal(bf, 'bottomBorder')),
-      bg
-    };
+  }
+
+  // 2. charPr (exact pt, fontFamily, ratio, spacing, bold, color)
+  const charProps = firstChild(refList, 'charProperties');
+  if (charProps) {
+    for (let cp = charProps.firstChild; cp; cp = cp.nextSibling) {
+      if (cp.nodeType !== 1 || cp.localName !== 'charPr') continue;
+      const id = cp.getAttribute('id');
+      const h = parseInt(cp.getAttribute('height') || '1000', 10);
+      const color = cp.getAttribute('textColor') || '#000000';
+      let bold = false, ratio = 100, spacing = 0, fontId = '0';
+      for (let sub = cp.firstChild; sub; sub = sub.nextSibling) {
+        if (sub.nodeType !== 1) continue;
+        const ln = sub.localName;
+        if (ln === 'bold') bold = true;
+        else if (ln === 'fontRef') fontId = sub.getAttribute('hangul') || '0';
+        else if (ln === 'ratio') ratio = parseInt(sub.getAttribute('hangul') || '100', 10);
+        else if (ln === 'spacing') spacing = parseInt(sub.getAttribute('hangul') || '0', 10);
+      }
+      charMap[id] = {
+        pt: h / 100,
+        color: color === 'none' ? '#000000' : color,
+        bold,
+        ratio,
+        spacing,
+        fontFamily: fontMap[fontId] || null
+      };
+    }
+  }
+
+  // 3. paraPr (align, intent, left, right, prev, next, lineSpacing)
+  const paraProps = firstChild(refList, 'paraProperties');
+  if (paraProps) {
+    for (let pp = paraProps.firstChild; pp; pp = pp.nextSibling) {
+      if (pp.nodeType !== 1 || pp.localName !== 'paraPr') continue;
+      const id = pp.getAttribute('id');
+      const alignEl = firstChild(pp, 'align');
+      const align = alignEl ? (alignEl.getAttribute('horizontal') || 'LEFT').toUpperCase() : 'LEFT';
+
+      // Prefer hp:case (HwpUnitChar) margin/lineSpacing over hp:default
+      const sw = firstChild(pp, 'switch');
+      const caseEl = sw ? firstChild(sw, 'case') : null;
+      const mgParent = caseEl || pp;
+      const mgEl = firstChild(mgParent, 'margin') || findShallow(pp, 'margin', 4);
+      let intent = 0, left = 0, right = 0, prev = 0, next = 0;
+      if (mgEl) {
+        const getV = (name) => {
+          const el = firstChild(mgEl, name);
+          return el ? parseInt(el.getAttribute('value') || '0', 10) : 0;
+        };
+        intent = getV('intent');
+        left = getV('left');
+        right = getV('right');
+        prev = getV('prev');
+        next = getV('next');
+      }
+      const lsEl = firstChild(mgParent, 'lineSpacing') || findShallow(pp, 'lineSpacing', 4);
+      const lsType = lsEl ? (lsEl.getAttribute('type') || 'PERCENT').toUpperCase() : 'PERCENT';
+      const lsVal = lsEl ? parseInt(lsEl.getAttribute('value') || '160', 10) : 160;
+
+      paraMap[id] = {
+        align,
+        intentPx: intent * HWPUNIT_TO_PX,
+        leftPx: left * HWPUNIT_TO_PX,
+        rightPx: right * HWPUNIT_TO_PX,
+        prevPx: prev * HWPUNIT_TO_PX,
+        nextPx: next * HWPUNIT_TO_PX,
+        lsType,
+        lsVal
+      };
+    }
+  }
+
+  // 4. borderFill
+  const bfProps = firstChild(refList, 'borderFills');
+  if (bfProps) {
+    for (let bf = bfProps.firstChild; bf; bf = bf.nextSibling) {
+      if (bf.nodeType !== 1 || bf.localName !== 'borderFill') continue;
+      const id = bf.getAttribute('id');
+      let left = 'none', right = 'none', top = 'none', bottom = 'none', bg = 'transparent';
+      for (let sub = bf.firstChild; sub; sub = sub.nextSibling) {
+        if (sub.nodeType !== 1) continue;
+        const ln = sub.localName;
+        if (ln === 'leftBorder') left = mapBorderCss(sub);
+        else if (ln === 'rightBorder') right = mapBorderCss(sub);
+        else if (ln === 'topBorder') top = mapBorderCss(sub);
+        else if (ln === 'bottomBorder') bottom = mapBorderCss(sub);
+        else if (ln === 'fillBrush') {
+          const wb = firstChild(sub, 'winBrush');
+          if (wb) {
+            const fc = wb.getAttribute('faceColor');
+            if (fc && fc !== 'none' && fc.toLowerCase() !== '#ffffff') bg = fc;
+          }
+        }
+      }
+      bfMap[id] = { left, right, top, bottom, bg };
+    }
   }
 
   return { charMap, paraMap, bfMap };
 }
 
-function renderRunSpan(runEl, styles) {
+function renderRunContent(runEl, styles, targetInlineP) {
   const cid = runEl.getAttribute('charPrIDRef');
-  const cs = styles.charMap[cid] || { pt: '11', color: '#000', bold: false, ratio: 100 };
-  let txt = '';
-  for (const ch of runEl.childNodes) {
-    if (ch.nodeType === 1 && ch.localName === 't') {
-      txt += ch.textContent || '';
+  const cs = styles.charMap[cid] || { pt: 11, color: '#000', bold: false, ratio: 100, spacing: 0, fontFamily: null };
+  let added = false;
+
+  const makeSpan = (text) => {
+    const span = document.createElement('span');
+    span.textContent = text;
+    // Exact font size (adjusted slightly by ratio so narrow Hangul text matches line wraps)
+    const ratioFactor = cs.ratio && cs.ratio < 95 ? (0.85 + (cs.ratio / 100) * 0.15) : 1.0;
+    span.style.fontSize = (cs.pt * ratioFactor).toFixed(1) + 'pt';
+    span.style.color = cs.color;
+    if (cs.bold) span.style.fontWeight = '700';
+    if (cs.fontFamily) span.style.fontFamily = cs.fontFamily;
+    const lsPx = (cs.spacing ? cs.spacing * 0.08 : 0) + (cs.ratio < 92 ? -0.4 : 0);
+    if (lsPx !== 0) span.style.letterSpacing = lsPx.toFixed(2) + 'px';
+    return span;
+  };
+
+  for (let ch = runEl.firstChild; ch; ch = ch.nextSibling) {
+    if (ch.nodeType !== 1 || ch.localName !== 't') continue;
+    // Handle text nodes AND inline <hp:lineBreak/>, <hp:tab/> inside <hp:t>
+    for (let sub = ch.firstChild; sub; sub = sub.nextSibling) {
+      if (sub.nodeType === 3) {
+        if (sub.nodeValue) {
+          targetInlineP.appendChild(makeSpan(sub.nodeValue));
+          added = true;
+        }
+      } else if (sub.nodeType === 1) {
+        if (sub.localName === 'lineBreak') {
+          targetInlineP.appendChild(document.createElement('br'));
+          added = true;
+        } else if (sub.localName === 'tab') {
+          const tabSp = document.createElement('span');
+          tabSp.className = 'hwpx-tab';
+          tabSp.innerHTML = '&nbsp;';
+          targetInlineP.appendChild(tabSp);
+          added = true;
+        } else if (sub.localName === 'fwSpace' || sub.localName === 'nbSpace') {
+          targetInlineP.appendChild(makeSpan('\u00A0'));
+          added = true;
+        }
+      }
     }
   }
-  if (!txt) return null;
-  const span = document.createElement('span');
-  span.textContent = txt;
-  span.style.fontSize = (parseFloat(cs.pt) * 0.92).toFixed(1) + 'pt';
-  span.style.color = cs.color;
-  if (cs.bold) span.style.fontWeight = '700';
-  if (cs.ratio && cs.ratio <= 88) span.style.letterSpacing = '-0.6px';
-  return span;
+  return added;
 }
 
-function renderTableElement(tblEl, styles, imgMap) {
+function renderPicElement(picEl, imgMap) {
+  const imgTag = findShallow(picEl, 'img', 3);
+  const ref = imgTag ? imgTag.getAttribute('binaryItemIDRef') : null;
+  if (!ref || !imgMap[ref]) return null;
+
+  const img = document.createElement('img');
+  img.className = 'hwpx-img';
+  img.loading = 'lazy';
+  img.src = imgMap[ref];
+
+  const szEl = firstChild(picEl, 'curSz') || firstChild(picEl, 'sz') || firstChild(picEl, 'orgSz');
+  if (szEl) {
+    const wHu = parseInt(szEl.getAttribute('width') || '0', 10);
+    if (wHu > 0) {
+      const wPx = Math.round(wHu * HWPUNIT_TO_PX);
+      if (wPx > 10) img.style.width = wPx + 'px';
+    }
+  }
+  return img;
+}
+
+function renderTextboxElement(shapeEl, styles, imgMap, ctx) {
+  const drawText = firstChild(shapeEl, 'drawText');
+  if (!drawText) return null;
+  const subList = firstChild(drawText, 'subList');
+  if (!subList) return null;
+
+  const box = document.createElement('div');
+  box.className = 'hwpx-textbox';
+  let hasAny = false;
+  for (let pEl = subList.firstChild; pEl; pEl = pEl.nextSibling) {
+    if (pEl.nodeType !== 1 || pEl.localName !== 'p') continue;
+    const node = renderParagraphElement(pEl, styles, imgMap, true, ctx);
+    if (node) {
+      box.appendChild(node);
+      hasAny = true;
+    }
+  }
+  return hasAny ? box : null;
+}
+
+function computeTableColWidths(tblEl, trs) {
+  const colCnt = parseInt(tblEl.getAttribute('colCnt') || '0', 10);
+  const widths = colCnt > 0 ? new Array(colCnt).fill(0) : [];
+
+  // Pass 1: collect exact widths from all colSpan=1 cells using cellAddr.colAddr
+  for (const trEl of trs) {
+    for (let tc = trEl.firstChild; tc; tc = tc.nextSibling) {
+      if (tc.nodeType !== 1 || tc.localName !== 'tc') continue;
+      const spanEl = firstChild(tc, 'cellSpan');
+      const cs = spanEl ? parseInt(spanEl.getAttribute('colSpan') || '1', 10) : 1;
+      if (cs !== 1) continue;
+      const addrEl = firstChild(tc, 'cellAddr');
+      const szEl = firstChild(tc, 'cellSz');
+      if (addrEl && szEl) {
+        const colIdx = parseInt(addrEl.getAttribute('colAddr') || '0', 10);
+        const w = parseInt(szEl.getAttribute('width') || '0', 10);
+        if (w > 0) widths[colIdx] = w;
+      }
+    }
+  }
+
+  // Pass 2: fallback for any column still 0
+  if (widths.some((w) => !w) && trs.length) {
+    const firstTcs = directChildren(trs[0], 'tc');
+    let idx = 0;
+    for (const tc of firstTcs) {
+      const spanEl = firstChild(tc, 'cellSpan');
+      const cs = spanEl ? parseInt(spanEl.getAttribute('colSpan') || '1', 10) : 1;
+      const szEl = firstChild(tc, 'cellSz');
+      const w = szEl ? parseInt(szEl.getAttribute('width') || '10000', 10) : 10000;
+      for (let k = 0; k < cs; k++) {
+        if (!widths[idx]) widths[idx] = Math.round(w / cs);
+        idx++;
+      }
+    }
+  }
+  return widths;
+}
+
+function renderTableElement(tblEl, styles, imgMap, ctx) {
   const table = document.createElement('table');
   table.className = 'hwpx-tbl';
+  table.dataset.repeatHeader = tblEl.getAttribute('repeatHeader') || '0';
 
-  const trs = findDirectChildren(tblEl, 'tr');
-  // Estimate column widths from first row without colSpan > 1
-  const colWidths = [];
-  if (trs.length) {
-    const firstTcs = findDirectChildren(trs[0], 'tc');
-    let totalW = 0;
-    for (const tc of firstTcs) {
-      const spanEl = findFirstByLocal(tc, 'cellSpan');
-      const cs = spanEl ? parseInt(spanEl.getAttribute('colSpan') || '1', 10) : 1;
-      const szEl = findFirstByLocal(tc, 'cellSz');
-      const w = szEl ? parseInt(szEl.getAttribute('width') || '10000', 10) : 10000;
-      if (cs === 1) colWidths.push(w);
-      else for (let k = 0; k < cs; k++) colWidths.push(Math.round(w / cs));
-      totalW += w;
-    }
-    if (totalW > 0 && colWidths.length) {
-      const cg = document.createElement('colgroup');
-      colWidths.forEach((w) => {
-        const col = document.createElement('col');
-        col.style.width = ((w / totalW) * 100).toFixed(2) + '%';
-        cg.appendChild(col);
-      });
-      table.appendChild(cg);
-    }
+  const trs = directChildren(tblEl, 'tr');
+  const colWidths = computeTableColWidths(tblEl, trs);
+  const totalW = colWidths.reduce((a, b) => a + (b || 0), 0);
+  if (totalW > 0) {
+    const cg = document.createElement('colgroup');
+    colWidths.forEach((w) => {
+      const col = document.createElement('col');
+      col.style.width = (((w || 1000) / totalW) * 100).toFixed(2) + '%';
+      cg.appendChild(col);
+    });
+    table.appendChild(cg);
   }
 
   const tbody = document.createElement('tbody');
   for (const trEl of trs) {
     const tr = document.createElement('tr');
-    for (const tcEl of findDirectChildren(trEl, 'tc')) {
+    for (let tcEl = trEl.firstChild; tcEl; tcEl = tcEl.nextSibling) {
+      if (tcEl.nodeType !== 1 || tcEl.localName !== 'tc') continue;
       const td = document.createElement('td');
-      const spanEl = findFirstByLocal(tcEl, 'cellSpan');
+      const spanEl = firstChild(tcEl, 'cellSpan');
       if (spanEl) {
         const cs = parseInt(spanEl.getAttribute('colSpan') || '1', 10);
         const rs = parseInt(spanEl.getAttribute('rowSpan') || '1', 10);
@@ -615,10 +686,23 @@ function renderTableElement(tblEl, styles, imgMap) {
         td.style.border = '0.75px solid #334155';
       }
 
-      const subList = findFirstByLocal(tcEl, 'subList');
+      // Cell margin (HWPUNIT -> px, clamped for crispness)
+      const cm = firstChild(tcEl, 'cellMargin');
+      if (cm) {
+        const pL = Math.max(2, Math.min(10, Math.round(parseInt(cm.getAttribute('left') || '141', 10) * HWPUNIT_TO_PX)));
+        const pR = Math.max(2, Math.min(10, Math.round(parseInt(cm.getAttribute('right') || '141', 10) * HWPUNIT_TO_PX)));
+        const pT = Math.max(1, Math.min(8, Math.round(parseInt(cm.getAttribute('top') || '141', 10) * HWPUNIT_TO_PX)));
+        const pB = Math.max(1, Math.min(8, Math.round(parseInt(cm.getAttribute('bottom') || '141', 10) * HWPUNIT_TO_PX)));
+        td.style.padding = `${pT}px ${pR}px ${pB}px ${pL}px`;
+      } else {
+        td.style.padding = '3px 5px';
+      }
+
+      const subList = firstChild(tcEl, 'subList');
       if (subList) {
-        for (const pEl of findDirectChildren(subList, 'p')) {
-          const rendered = renderParagraphElement(pEl, styles, imgMap, true);
+        for (let pEl = subList.firstChild; pEl; pEl = pEl.nextSibling) {
+          if (pEl.nodeType !== 1 || pEl.localName !== 'p') continue;
+          const rendered = renderParagraphElement(pEl, styles, imgMap, true, ctx);
           if (rendered) td.appendChild(rendered);
         }
       }
@@ -630,15 +714,32 @@ function renderTableElement(tblEl, styles, imgMap) {
   return table;
 }
 
-function renderParagraphElement(pEl, styles, imgMap, inTable = false) {
+function extractSubListPlainText(containerEl) {
+  const subList = firstChild(containerEl, 'subList');
+  if (!subList) return '';
+  const lines = [];
+  for (let pEl = subList.firstChild; pEl; pEl = pEl.nextSibling) {
+    if (pEl.nodeType !== 1 || pEl.localName !== 'p') continue;
+    let line = '';
+    for (let runEl = pEl.firstChild; runEl; runEl = runEl.nextSibling) {
+      if (runEl.nodeType !== 1 || runEl.localName !== 'run') continue;
+      for (let t = runEl.firstChild; t; t = t.nextSibling) {
+        if (t.nodeType === 1 && t.localName === 't') line += t.textContent || '';
+      }
+    }
+    if (line.trim()) lines.push(line.trim());
+  }
+  return lines.join(' ');
+}
+
+function renderParagraphElement(pEl, styles, imgMap, inTable, ctx) {
   const ppid = pEl.getAttribute('paraPrIDRef');
-  const ps = styles.paraMap[ppid] || { align: 'LEFT', prevPt: 0, lsVal: 160 };
+  const ps = styles.paraMap[ppid] || {
+    align: 'LEFT', intentPx: 0, leftPx: 0, rightPx: 0, prevPx: 0, nextPx: 0, lsType: 'PERCENT', lsVal: 160
+  };
 
   const wrapper = document.createElement('div');
   let hasContent = false;
-
-  // Check for tables or images inside runs
-  const runs = findDirectChildren(pEl, 'run');
   let inlineP = null;
 
   const ensureInlineP = () => {
@@ -648,43 +749,85 @@ function renderParagraphElement(pEl, styles, imgMap, inTable = false) {
       if (ps.align === 'CENTER') inlineP.style.textAlign = 'center';
       else if (ps.align === 'RIGHT') inlineP.style.textAlign = 'right';
       else if (ps.align === 'JUSTIFY') inlineP.style.textAlign = 'justify';
-      if (!inTable && ps.prevPt > 0) inlineP.style.marginTop = ps.prevPt + 'pt';
+
+      // Hanging indent (내어쓰기) & left/right/prev/next margins
+      let padLeft = ps.leftPx || 0;
+      if (ps.intentPx < 0) {
+        padLeft += Math.abs(ps.intentPx);
+        inlineP.style.textIndent = `${ps.intentPx.toFixed(1)}px`;
+      } else if (ps.intentPx > 0) {
+        inlineP.style.textIndent = `${ps.intentPx.toFixed(1)}px`;
+      }
+      if (padLeft > 0.5) inlineP.style.paddingLeft = `${padLeft.toFixed(1)}px`;
+      if (ps.rightPx > 0.5) inlineP.style.paddingRight = `${ps.rightPx.toFixed(1)}px`;
+      if (!inTable && ps.prevPx > 0.5) inlineP.style.marginTop = `${ps.prevPx.toFixed(1)}px`;
+      if (!inTable && ps.nextPx > 0.5) inlineP.style.marginBottom = `${ps.nextPx.toFixed(1)}px`;
       if (inTable) inlineP.style.marginBottom = '1px';
-      const lh = Math.max(1.12, Math.min(1.85, (ps.lsVal || 160) / 118));
-      inlineP.style.lineHeight = lh.toFixed(2);
+
+      // Accurate line-height (PERCENT or FIXED)
+      if (ps.lsType === 'FIXED' && ps.lsVal > 0) {
+        inlineP.style.lineHeight = `${(ps.lsVal * HWPUNIT_TO_PX).toFixed(1)}px`;
+      } else {
+        const lh = Math.max(1.12, Math.min(2.35, (ps.lsVal || 160) / 100));
+        inlineP.style.lineHeight = lh.toFixed(2);
+      }
       wrapper.appendChild(inlineP);
     }
     return inlineP;
   };
 
-  for (const runEl of runs) {
-    // Nested table
-    const nestedTbls = findDirectChildren(runEl, 'tbl');
-    for (const tblEl of nestedTbls) {
-      inlineP = null;
-      wrapper.appendChild(renderTableElement(tblEl, styles, imgMap));
-      hasContent = true;
-    }
+  for (let runEl = pEl.firstChild; runEl; runEl = runEl.nextSibling) {
+    if (runEl.nodeType !== 1 || runEl.localName !== 'run') continue;
 
-    // Embedded picture (hp:pic -> hc:img binaryItemIDRef)
-    const pics = runEl.getElementsByTagNameNS('*', 'pic');
-    for (const pic of pics) {
-      const imgTag = findFirstByLocal(pic, 'img');
-      const ref = imgTag ? imgTag.getAttribute('binaryItemIDRef') : null;
-      if (ref && imgMap[ref]) {
-        const img = document.createElement('img');
-        img.className = 'hwpx-img';
-        img.src = imgMap[ref];
-        wrapper.appendChild(img);
+    for (let ch = runEl.firstChild; ch; ch = ch.nextSibling) {
+      if (ch.nodeType !== 1) continue;
+      const ln = ch.localName;
+
+      if (ln === 'tbl') {
+        inlineP = null;
+        wrapper.appendChild(renderTableElement(ch, styles, imgMap, ctx));
         hasContent = true;
+      } else if (ln === 'pic') {
+        const img = renderPicElement(ch, imgMap);
+        if (img) {
+          wrapper.appendChild(img);
+          hasContent = true;
+        }
+      } else if (ln === 'rect' || ln === 'ellipse' || ln === 'polygon' || ln === 'container') {
+        const tb = renderTextboxElement(ch, styles, imgMap, ctx);
+        if (tb) {
+          inlineP = null;
+          wrapper.appendChild(tb);
+          hasContent = true;
+        }
+      } else if (ln === 'ctrl') {
+        for (let cSub = ch.firstChild; cSub; cSub = cSub.nextSibling) {
+          if (cSub.nodeType !== 1) continue;
+          if (cSub.localName === 'header') {
+            const hTxt = extractSubListPlainText(cSub);
+            if (hTxt) ctx.headerText = hTxt;
+          } else if (cSub.localName === 'footer') {
+            const fTxt = extractSubListPlainText(cSub);
+            if (fTxt) ctx.footerText = fTxt;
+          } else if (cSub.localName === 'footNote') {
+            const fnTxt = extractSubListPlainText(cSub);
+            if (fnTxt) {
+              ctx.fnSeq++;
+              const mark = document.createElement('span');
+              mark.className = 'hwpx-fn-mark';
+              mark.textContent = `${ctx.fnSeq})`;
+              ensureInlineP().appendChild(mark);
+              ctx.pendingFootnotes.push(`${ctx.fnSeq}) ${fnTxt}`);
+              hasContent = true;
+            }
+          }
+        }
       }
     }
 
-    // Text
-    const span = renderRunSpan(runEl, styles);
-    if (span) {
-      ensureInlineP().appendChild(span);
-      hasContent = true;
+    if (firstChild(runEl, 't')) {
+      const targetP = ensureInlineP();
+      if (renderRunContent(runEl, styles, targetP)) hasContent = true;
     }
   }
 
@@ -707,12 +850,53 @@ function renderParagraphElement(pEl, styles, imgMap, inTable = false) {
   return hasContent ? wrapper : null;
 }
 
+function extractSectionPageConfig(sDoc) {
+  const defCfg = { wPx: 794, hPx: 1123, padT: 56, padR: 66, padB: 56, padL: 66 };
+  const pagePr = findShallow(sDoc.documentElement, 'pagePr', 5);
+  if (!pagePr) return defCfg;
+  let wHu = parseInt(pagePr.getAttribute('width') || '59528', 10);
+  let hHu = parseInt(pagePr.getAttribute('height') || '84186', 10);
+  const isLand = (pagePr.getAttribute('landscape') || '').toUpperCase() === 'NARROWLY';
+  if (isLand && wHu < hHu) [wHu, hHu] = [hHu, wHu];
+
+  const m = firstChild(pagePr, 'margin');
+  const padL = m ? Math.round(parseInt(m.getAttribute('left') || '5102', 10) * HWPUNIT_TO_PX) : 66;
+  const padR = m ? Math.round(parseInt(m.getAttribute('right') || '5102', 10) * HWPUNIT_TO_PX) : 66;
+  const padT = m ? Math.round((parseInt(m.getAttribute('top') || '3600', 10) + parseInt(m.getAttribute('header') || '0', 10) * 0.4) * HWPUNIT_TO_PX) : 56;
+  const padB = m ? Math.round((parseInt(m.getAttribute('bottom') || '3600', 10) + parseInt(m.getAttribute('footer') || '0', 10) * 0.4) * HWPUNIT_TO_PX) : 56;
+
+  return {
+    wPx: Math.round(wHu * HWPUNIT_TO_PX),
+    hPx: Math.round(hHu * HWPUNIT_TO_PX),
+    padT: Math.max(24, padT),
+    padR: Math.max(24, padR),
+    padB: Math.max(24, padB),
+    padL: Math.max(24, padL)
+  };
+}
+
+function getMimeFromFilename(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  if (ext === 'png') return 'image/png';
+  if (ext === 'gif') return 'image/gif';
+  if (ext === 'webp') return 'image/webp';
+  if (ext === 'bmp') return 'image/bmp';
+  if (ext === 'svg') return 'image/svg+xml';
+  return 'image/jpeg';
+}
+
 async function openHwpxFile(file) {
+  if (file.name && file.name.toLowerCase().endsWith('.hwp')) {
+    showToast('구버전 .hwp 파일은 지원하지 않습니다. 한글에서 .hwpx로 저장 후 열어주세요.', 4500);
+    return;
+  }
   if (!window.JSZip) {
     showToast('오프라인 상태이거나 JSZip이 로드되지 않았습니다.');
     return;
   }
-  showToast('HWPX 문서를 여는 중...', 5000);
+  showToast('문서를 여는 중...', 5000);
+  revokeAllObjectUrls();
+
   try {
     const buf = await file.arrayBuffer();
     const zip = await JSZip.loadAsync(buf);
@@ -720,7 +904,11 @@ async function openHwpxFile(file) {
     const hdrFile = zip.file('Contents/header.xml');
     const secNames = Object.keys(zip.files)
       .filter((k) => /^Contents\/section\d+\.xml$/i.test(k))
-      .sort();
+      .sort((a, b) => {
+        const na = parseInt(a.match(/section(\d+)\.xml$/i)[1], 10);
+        const nb = parseInt(b.match(/section(\d+)\.xml$/i)[1], 10);
+        return na - nb;
+      });
 
     if (!secNames.length) {
       throw new Error('올바른 HWPX 파일(Contents/section0.xml)이 아닙니다.');
@@ -731,63 +919,138 @@ async function openHwpxFile(file) {
       ? parseHeaderXml(parser.parseFromString(await hdrFile.async('string'), 'application/xml'))
       : { charMap: {}, paraMap: {}, bfMap: {} };
 
-    // Load BinData images as data URLs
     const imgMap = {};
     for (const k of Object.keys(zip.files)) {
       if (/^BinData\//i.test(k) && !zip.files[k].dir) {
         const baseName = k.split('/').pop().replace(/\.[^.]+$/, '');
-        const ext = k.split('.').pop().toLowerCase();
-        const mime = ext === 'png' ? 'image/png' : (ext === 'gif' ? 'image/gif' : 'image/jpeg');
-        const b64 = await zip.files[k].async('base64');
-        imgMap[baseName] = `data:${mime};base64,${b64}`;
+        const u8 = await zip.files[k].async('uint8array');
+        const blob = new Blob([u8], { type: getMimeFromFilename(k) });
+        const objUrl = URL.createObjectURL(blob);
+        activeObjectUrls.push(objUrl);
+        imgMap[baseName] = objUrl;
       }
     }
 
     const viewer = document.getElementById('viewerWrap');
     viewer.innerHTML = '';
-
-    let pageIdx = 0;
-    let curPageEl = null;
-
-    const createNewPage = () => {
-      pageIdx++;
-      const shell = document.createElement('div');
-      shell.className = 'page-shell';
-      const page = document.createElement('div');
-      page.className = 'a4-page';
-      const badge = document.createElement('div');
-      badge.className = 'page-num-badge';
-      badge.textContent = `${pageIdx}쪽`;
-      shell.appendChild(page);
-      shell.appendChild(badge);
-      viewer.appendChild(shell);
-      curPageEl = page;
-    };
-
-    createNewPage();
-
-    for (const sName of secNames) {
-      const sDoc = parser.parseFromString(await zip.files[sName].async('string'), 'application/xml');
-      const topPs = findDirectChildren(sDoc.documentElement, 'p');
-      topPs.forEach((pEl, idx) => {
-        if (idx > 0 && pEl.getAttribute('pageBreak') === '1') {
-          createNewPage();
-        }
-        const node = renderParagraphElement(pEl, styles, imgMap, false);
-        if (node) curPageEl.appendChild(node);
-      });
-    }
-
     document.getElementById('landing').style.display = 'none';
     document.getElementById('subbar').classList.add('show');
     document.getElementById('btnPrint').style.display = 'inline-flex';
     viewer.classList.add('show');
-    document.getElementById('docInfo').textContent = `${file.name} (${pageIdx}쪽)`;
 
+    const ctx = { headerText: '', footerText: '', fnSeq: 0, pendingFootnotes: [] };
+    let pageIdx = 0;
+    let curPageEl = null;
+    let curBodySlot = null;
+    let curFnSlot = null;
+    let curHeaderSlot = null;
+    let curFooterSlot = null;
+    let curPageCfg = { wPx: 794, hPx: 1123, padT: 56, padR: 66, padB: 56, padL: 66 };
+
+    const flushFootnotesToCurrentPage = () => {
+      if (!curFnSlot || !ctx.pendingFootnotes.length) return;
+      ctx.pendingFootnotes.forEach((fnTxt) => {
+        const d = document.createElement('div');
+        d.textContent = fnTxt;
+        curFnSlot.appendChild(d);
+      });
+      curFnSlot.style.display = 'block';
+      ctx.pendingFootnotes = [];
+    };
+
+    const createNewPage = (cfg) => {
+      flushFootnotesToCurrentPage();
+      if (cfg) curPageCfg = cfg;
+      pageIdx++;
+      const shell = document.createElement('div');
+      shell.className = 'page-shell';
+      shell.style.width = curPageCfg.wPx + 'px';
+
+      const page = document.createElement('div');
+      page.className = 'a4-page';
+      page.dataset.pageW = String(curPageCfg.wPx);
+      page.dataset.pageH = String(curPageCfg.hPx);
+      page.style.width = curPageCfg.wPx + 'px';
+      page.style.minHeight = curPageCfg.hPx + 'px';
+      page.style.padding = `${curPageCfg.padT}px ${curPageCfg.padR}px ${curPageCfg.padB}px ${curPageCfg.padL}px`;
+
+      const hSlot = document.createElement('div');
+      hSlot.className = 'page-header-slot';
+      hSlot.style.display = ctx.headerText ? 'block' : 'none';
+      hSlot.textContent = ctx.headerText;
+
+      const bSlot = document.createElement('div');
+      bSlot.className = 'page-body-slot';
+
+      const fnSlot = document.createElement('div');
+      fnSlot.className = 'page-footnotes-slot';
+      fnSlot.style.display = 'none';
+
+      const fSlot = document.createElement('div');
+      fSlot.className = 'page-footer-slot';
+      fSlot.style.display = ctx.footerText ? 'block' : 'none';
+      fSlot.textContent = ctx.footerText;
+
+      const badge = document.createElement('div');
+      badge.className = 'page-num-badge';
+      badge.textContent = `${pageIdx}쪽`;
+
+      page.appendChild(hSlot);
+      page.appendChild(bSlot);
+      page.appendChild(fnSlot);
+      page.appendChild(fSlot);
+      shell.appendChild(page);
+      shell.appendChild(badge);
+      viewer.appendChild(shell);
+
+      curPageEl = page;
+      curBodySlot = bSlot;
+      curFnSlot = fnSlot;
+      curHeaderSlot = hSlot;
+      curFooterSlot = fSlot;
+    };
+
+    for (let sIdx = 0; sIdx < secNames.length; sIdx++) {
+      const sDoc = parser.parseFromString(await zip.files[secNames[sIdx]].async('string'), 'application/xml');
+      const secCfg = extractSectionPageConfig(sDoc);
+      // Every new section starts on a fresh page with its own pagePr margins/size
+      createNewPage(secCfg);
+
+      const topPs = directChildren(sDoc.documentElement, 'p');
+      for (let idx = 0; idx < topPs.length; idx++) {
+        const pEl = topPs[idx];
+        if (idx > 0 && pEl.getAttribute('pageBreak') === '1') {
+          createNewPage(secCfg);
+        }
+        const node = renderParagraphElement(pEl, styles, imgMap, false, ctx);
+        if (!node) continue;
+
+        if (ctx.headerText && curHeaderSlot && !curHeaderSlot.textContent) {
+          curHeaderSlot.textContent = ctx.headerText;
+          curHeaderSlot.style.display = 'block';
+        }
+        if (ctx.footerText && curFooterSlot && !curFooterSlot.textContent) {
+          curFooterSlot.textContent = ctx.footerText;
+          curFooterSlot.style.display = 'block';
+        }
+
+        curBodySlot.appendChild(node);
+
+        // Natural pagination: if overflowing page height, move node to next page
+        if (curBodySlot.childNodes.length > 1 && curPageEl.scrollHeight > curPageCfg.hPx + 10) {
+          curBodySlot.removeChild(node);
+          createNewPage(secCfg);
+          curBodySlot.appendChild(node);
+        }
+      }
+    }
+    flushFootnotesToCurrentPage();
+
+    document.getElementById('docInfo').textContent = `${file.name} (${pageIdx}쪽)`;
     zoomMode = 'fit';
     document.getElementById('zFit').classList.add('active');
     document.getElementById('z100').classList.remove('active');
-    setTimeout(applyScale, 50);
+    setTimeout(applyScale, 60);
     showToast(`문서를 열었습니다 (${pageIdx}쪽)`, 2000);
   } catch (err) {
     showToast('열기 실패: ' + err.message, 4000);

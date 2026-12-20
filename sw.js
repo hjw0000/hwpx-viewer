@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hwpx-viewer-pwa-v1';
+const CACHE_NAME = 'hwpx-viewer-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,25 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  // Handle Web Share Target POST (공유 메뉴로 HWPX 파일 전달)
+  if (event.request.method === 'POST' && url.searchParams.get('shared') === '1') {
+    event.respondWith((async () => {
+      try {
+        const formData = await event.request.formData();
+        const file = formData.get('hwpxfile');
+        if (file) {
+          const cache = await caches.open('hwpx-shared-temp');
+          await cache.put('/shared-file', new Response(file, {
+            headers: { 'X-File-Name': encodeURIComponent(file.name || 'shared.hwpx') }
+          }));
+        }
+      } catch (_) {}
+      return Response.redirect('./index.html?openShared=1', 303);
+    })());
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
